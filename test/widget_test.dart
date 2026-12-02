@@ -78,6 +78,22 @@ void main() {
     expect(find.text('Soon'), findsWidgets);
   });
 
+  testWidgets('changing the currency converts the price', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(app(PantryController()));
+    await tester.tap(find.byTooltip('Add item'));
+    await tester.pumpAndSettle();
+    final price = find.widgetWithText(TextFormField, 'Price *');
+    await tester.enterText(price, '1');
+    await tester.ensureVisible(find.text('USD'));
+    await tester.tap(find.text('USD'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('LBP').last);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '89500'), findsOneWidget);
+    expect(find.text('≈ 1.00 USD'), findsOneWidget);
+  });
+
   Future<PantryController> withMilk(WidgetTester tester) async {
     phone(tester);
     final c = PantryController();

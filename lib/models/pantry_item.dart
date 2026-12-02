@@ -4,6 +4,7 @@ class PantryItem {
   final String name;
   final DateTime expiry; // only the date part matters
   final double price; // Rule C: my extra field is Price (>= 0)
+  final String currency; // "USD" (default), "LBP" or "EUR"
   final String? barcode; // optional, filled when the user types one
 
   const PantryItem({
@@ -11,6 +12,7 @@ class PantryItem {
     required this.name,
     required this.expiry,
     required this.price,
+    this.currency = 'USD',
     this.barcode,
   });
 
@@ -24,6 +26,7 @@ class PantryItem {
         '${expiry.month.toString().padLeft(2, '0')}-'
         '${expiry.day.toString().padLeft(2, '0')}',
     'price': price,
+    'currency': currency,
     'barcode': barcode,
   };
 
@@ -33,6 +36,8 @@ class PantryItem {
     name: json['name'] as String,
     expiry: DateTime.parse(json['expiry'] as String),
     price: (json['price'] as num).toDouble(),
+    // Items saved before currencies existed were in USD.
+    currency: json['currency'] as String? ?? 'USD',
     barcode: json['barcode'] as String?,
   );
 }

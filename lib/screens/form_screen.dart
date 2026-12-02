@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../currency.dart';
 import '../models/pantry_item.dart';
 import '../rules.dart';
 import '../services/barcode_service.dart';
@@ -29,6 +30,7 @@ class _FormScreenState extends State<FormScreen> {
   late final TextEditingController _price;
   late final TextEditingController _barcode;
   DateTime? _expiry;
+  String _currency = defaultCurrency; // chosen in the drop-down
   bool _dirty = false; // true after the user changes something
   bool _lookingUp = false; // true while waiting for Open Food Facts
   String? _lookupMessage; // result text shown under the barcode field
@@ -42,8 +44,11 @@ class _FormScreenState extends State<FormScreen> {
     final item = widget.existing;
     _name = TextEditingController(text: item?.name ?? '');
     _price = TextEditingController(
-      text: item == null ? '' : item.price.toStringAsFixed(2),
+      text: item == null ? '' : amountText(item.price, item.currency),
     );
+    _currency = item?.currency ?? defaultCurrency;
+    // Redraw the "≈ USD" line while the user types a price.
+    _price.addListener(() => setState(() {}));
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
     // Redraw the barcode preview while the user types.
@@ -123,6 +128,20 @@ class _FormScreenState extends State<FormScreen> {
     });
   }
 
+  /// New currency picked: the typed amount is converted automatically,
+  /// e.g. 1 USD -> 89500 LBP. An empty or invalid amount is left as it is.
+  void _changeCurrency(String? code) {
+    if (code == null || code == _currency) return;
+    final amount = parsePrice(_price.text, _currency);
+    setState(() {
+      if (amount != null && amount >= 0 && _price.text.trim().isNotEmpty) {
+        _price.text = amountText(convert(amount, _currency, code), code);
+      }
+      _currency = code;
+      _dirty = true;
+    });
+  }
+
   void _save() {
     // validate() runs every validator and shows each error next to its field.
     // Nothing is saved while one of them fails.
@@ -134,7 +153,8 @@ class _FormScreenState extends State<FormScreen> {
           DateTime.now().microsecondsSinceEpoch.toString(),
       name: _name.text.trim(),
       expiry: _expiry!,
-      price: parsePrice(_price.text)!,
+      price: parsePrice(_price.text, _currency)!,
+      currency: _currency,
       barcode: barcode.isEmpty ? null : barcode,
     );
     Navigator.pop(context, item);
@@ -216,25 +236,7 @@ class _FormScreenState extends State<FormScreen> {
               ),
               // Rule C: my extra field is Price.
               const SectionLabel('Price'),
-              SoftCard(
-                child: TextFormField(
-                  controller: _price,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  validator: validatePrice,
-                  decoration: const InputDecoration(
-                    labelText: 'Price *',
-                    hintText: '0.00',
-                    prefixIcon: Icon(Icons.payments_outlined),
-                    suffixText: currency,
-                    helperText: 'A number ≥ 0, e.g. 3.50',
-                  ),
-                ),
-              ),
+              SoftCard(child: _priceSection()),
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
                 child: Text('* required', style: TextStyle(color: muted)),
@@ -252,6 +254,87 @@ class _FormScreenState extends State<FormScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Price field with a currency drop-down next to it. Changing the
+  /// currency converts the amount; for other currencies the USD value is
+  /// shown under the field.
+  Widget _priceSection() {
+    final amount = parsePrice(_price.text, _currency);
+    final showUsd =
+        _currency != defaultCurrency &&
+        amount != null &&
+        validatePrice(_price.text, _currency) == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _price,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
+                validator: (v) => validatePrice(v, _currency),
+                decoration: InputDecoration(
+                  labelText: 'Price *',
+                  hintText: currencyOf(_currency).decimals == 0 ? '0' : '0.00',
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                  helperText: currencyOf(_currency).decimals == 0
+                      ? 'Whole number, e.g. 89500'
+                      : 'A number ≥ 0, e.g. 3.50',
+                  helperMaxLines: 2,
+                  errorMaxLines: 3,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 112,
+              child: DropdownButtonFormField<String>(
+                initialValue: _currency,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Currency'),
+                items: [
+                  for (final c in currencies)
+                    DropdownMenuItem(value: c.code, child: Text(c.code)),
+                ],
+                onChanged: _changeCurrency,
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 10, left: 4),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.currency_exchange_rounded,
+                size: 16,
+                color: muted,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  showUsd
+                      ? '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}'
+                      : '1 USD = 89,500 LBP = 0.86 EUR (fixed rates)',
+                  style: TextStyle(
+                    color: showUsd ? brandGreen : muted,
+                    fontWeight: showUsd ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

@@ -9,8 +9,8 @@ import 'detail_screen.dart';
 import 'form_screen.dart';
 import 'legal_screen.dart';
 
-/// Home screen (inventory): title with the number of items, search with
-/// a status filter, status overview and the sorted product list.
+/// Home screen (inventory): title with the number of items, search bar,
+/// status overview and the sorted product list.
 class ListScreen extends StatefulWidget {
   final PantryController controller;
   const ListScreen({super.key, required this.controller});
@@ -21,7 +21,6 @@ class ListScreen extends StatefulWidget {
 
 class _ListScreenState extends State<ListScreen> {
   String _query = ''; // text typed in the search bar
-  ItemStatus? _status; // null = all statuses
 
   PantryController get controller => widget.controller;
 
@@ -53,122 +52,17 @@ class _ListScreenState extends State<ListScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
-  /// Bottom sheet with the filters. Changes are applied when the user taps
-  /// "Show results"; closing the sheet keeps the old filters.
-  Future<void> _openFilters() async {
-    var status = _status;
-    final apply = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: cream,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Filters',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: ink,
-                  ),
-                ),
-                const SectionLabel('Status'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _chip('All', null, status == null, () {
-                      setSheet(() => status = null);
-                    }),
-                    for (final s in ItemStatus.values)
-                      _chip(
-                        statusLabel(s),
-                        Icon(statusIcon(s), size: 18, color: statusColor(s)),
-                        status == s,
-                        () => setSheet(() => status = s),
-                      ),
-                  ],
-                ),
-                const SectionLabel('Sort order'),
-                const Row(
-                  children: [
-                    Icon(Icons.sort_rounded, color: brandGreen),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'By expiry date: fewest days left first, '
-                        'then A–Z by name.',
-                        style: TextStyle(color: muted),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => setSheet(() => status = null),
-                        style: OutlinedButton.styleFrom(foregroundColor: ink),
-                        child: const Text('Reset'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('Show results'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (apply == true) {
-      setState(() => _status = status);
-    }
-  }
-
-  Widget _chip(String label, Widget? icon, bool selected, VoidCallback onTap) {
-    return ChoiceChip(
-      avatar: icon,
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: brandGreenLight,
-      backgroundColor: Colors.white,
-      side: BorderSide(color: selected ? brandGreen : line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      onSelected: (_) => onTap(),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         final today = DateTime.now();
-        // Rule B order. Search and filters only hide rows; they never change
-        // the order.
+        // Rule B order. The search only hides rows; it never changes the order.
         final all = controller.sortedItems(today);
-        final shown = all.where((item) {
-          final text = item.name.toLowerCase().contains(_query.toLowerCase());
-          final st =
-              _status == null ||
-              statusFor(daysLeft(item.expiry, today)) == _status;
-          return text && st;
-        }).toList();
+        final shown = all
+            .where((i) => i.name.toLowerCase().contains(_query.toLowerCase()))
+            .toList();
         final needAttention = all
             .where((i) => daysLeft(i.expiry, today) <= soonThresholdDays)
             .length;
@@ -194,7 +88,7 @@ class _ListScreenState extends State<ListScreen> {
                       padding: EdgeInsets.all(32),
                       child: Center(
                         child: Text(
-                          'No items match your search or filters',
+                          'No items match your search',
                           style: TextStyle(color: muted),
                         ),
                       ),
@@ -274,7 +168,6 @@ class _ListScreenState extends State<ListScreen> {
   }
 
   Widget _searchBar() {
-    final active = _status != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: TextField(
@@ -282,20 +175,6 @@ class _ListScreenState extends State<ListScreen> {
         decoration: InputDecoration(
           hintText: 'Search your pantry',
           prefixIcon: const Icon(Icons.search_rounded, color: muted),
-          suffixIcon: Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: IconButton(
-              tooltip: 'Filters',
-              onPressed: _openFilters,
-              style: IconButton.styleFrom(
-                backgroundColor: active ? brandGreen : brandGreenLight,
-              ),
-              icon: Icon(
-                Icons.tune_rounded,
-                color: active ? Colors.white : brandGreen,
-              ),
-            ),
-          ),
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(30),
@@ -310,8 +189,7 @@ class _ListScreenState extends State<ListScreen> {
     );
   }
 
-  /// Three tiles with the number of Expired / Soon / OK items. Tapping a
-  /// tile shows only that status; tapping it again shows everything.
+  /// Three tiles with the number of Expired / Soon / OK items.
   Widget _overview(List<PantryItem> items, DateTime today) {
     int countOf(ItemStatus s) =>
         items.where((i) => statusFor(daysLeft(i.expiry, today)) == s).length;
@@ -321,12 +199,7 @@ class _ListScreenState extends State<ListScreen> {
         children: [
           for (final s in ItemStatus.values) ...[
             Expanded(
-              child: _StatusTile(
-                status: s,
-                count: countOf(s),
-                selected: _status == s,
-                onTap: () => setState(() => _status = _status == s ? null : s),
-              ),
+              child: _StatusTile(status: s, count: countOf(s)),
             ),
             if (s != ItemStatus.ok) const SizedBox(width: 10),
           ],
@@ -336,7 +209,7 @@ class _ListScreenState extends State<ListScreen> {
   }
 
   Widget _listHeader(int shown) {
-    final filtered = _status != null || _query.isNotEmpty;
+    final filtered = _query.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 12, 6),
       child: Row(
@@ -353,25 +226,19 @@ class _ListScreenState extends State<ListScreen> {
               ),
             ),
           ),
-          if (_status != null)
-            TextButton(
-              onPressed: () => setState(() => _status = null),
-              child: const Text('Clear filters'),
-            )
-          else
-            const Padding(
-              padding: EdgeInsets.only(right: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.sort_rounded, size: 16, color: muted),
-                  SizedBox(width: 4),
-                  Text(
-                    'By expiry date',
-                    style: TextStyle(color: muted, fontSize: 13),
-                  ),
-                ],
-              ),
+          const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: Row(
+              children: [
+                Icon(Icons.sort_rounded, size: 16, color: muted),
+                SizedBox(width: 4),
+                Text(
+                  'By expiry date',
+                  style: TextStyle(color: muted, fontSize: 13),
+                ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -381,61 +248,47 @@ class _ListScreenState extends State<ListScreen> {
 class _StatusTile extends StatelessWidget {
   final ItemStatus status;
   final int count;
-  final bool selected;
-  final VoidCallback onTap;
-  const _StatusTile({
-    required this.status,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
+  const _StatusTile({required this.status, required this.count});
 
   @override
   Widget build(BuildContext context) {
     final color = statusColor(status);
-    return Material(
-      color: selected ? color.withValues(alpha: 0.12) : Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: selected ? color : line),
-          ),
-          child: Row(
-            children: [
-              Icon(statusIcon(status), color: color, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: ink,
-                        height: 1.1,
-                      ),
-                    ),
-                    Text(
-                      statusLabel(status),
-                      style: TextStyle(
-                        color: color,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
+        border: Border.all(color: line),
+      ),
+      child: Row(
+        children: [
+          Icon(statusIcon(status), color: color, size: 22),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                    height: 1.1,
+                  ),
                 ),
-              ),
-            ],
+                Text(
+                  statusLabel(status),
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -519,7 +372,8 @@ class _ItemCard extends StatelessWidget {
                                     ),
                                   ),
                                   TextSpan(
-                                    text: '  ·  ${formatPrice(item.price)}',
+                                    text:
+                                        '  ·  ${formatPrice(item.price, item.currency)}',
                                     style: const TextStyle(color: muted),
                                   ),
                                 ],

@@ -7,18 +7,20 @@ void main() {
       id: '1',
       name: 'Eggs',
       expiry: DateTime(2026, 12, 5),
-      price: 3.5,
+      price: 89500,
+      currency: 'LBP',
       barcode: '3017624010701',
     );
     final back = PantryItem.fromJson(item.toJson());
     expect(back.id, '1');
     expect(back.name, 'Eggs');
     expect(back.expiry, DateTime(2026, 12, 5));
-    expect(back.price, 3.5);
+    expect(back.price, 89500);
+    expect(back.currency, 'LBP');
     expect(back.barcode, '3017624010701');
   });
 
-  test('the barcode is optional', () {
+  test('barcode is optional and currency defaults to USD', () {
     final item = PantryItem.fromJson({
       'id': '1',
       'name': 'Milk',
@@ -26,6 +28,7 @@ void main() {
       'price': 1.2,
     });
     expect(item.barcode, isNull);
+    expect(item.currency, 'USD'); // items saved before currencies existed
     expect(item.toJson()['expiry'], '2026-12-01');
   });
 }

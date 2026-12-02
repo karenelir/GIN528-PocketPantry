@@ -13,7 +13,7 @@ PocketPantry helps students who live alone keep track of the food they have at h
 |---|---|---|
 | **A. Soon threshold** | The last digit of my ID is **2**. In the table, "2 or 7" gives 4 days. | **4 days** |
 | **B. Sort order** | The second-to-last digit is **2**, which is **even**. | **By expiry date**: fewest days left first; items with the same days left go A–Z by name. |
-| **C. Extra field** | The digits add up to 2+0+2+3+0+1+0+2+2 = **12**. 12 ÷ 3 = 4, remainder **0**. | **Price**: a number ≥ 0, shown with two decimals and the currency, e.g. `3.50 USD`. |
+| **C. Extra field** | The digits add up to 2+0+2+3+0+1+0+2+2 = **12**. 12 ÷ 3 = 4, remainder **0**. | **Price**: a number ≥ 0, shown with two decimals and the currency, e.g. `3.50 USD`. USD is the default; LBP and EUR can also be chosen (see below). |
 
 Resulting status rule (`daysLeft` = expiry date − today, in calendar days):
 
@@ -24,6 +24,8 @@ Resulting status rule (`daysLeft` = expiry date − today, in calendar days):
 | ≥ 5 | **OK** | green |
 
 All three rules live in one file, [`lib/rules.dart`](lib/rules.dart). The app and the tests both use it.
+
+**Currencies for the price.** Next to the price there is a currency drop-down (USD, LBP, EUR). Changing the currency converts the amount that was typed: enter `1` in USD, pick LBP, and the field becomes `89500`. Under the field the app shows the value in USD (`≈ 1.00 USD`). The rates are fixed in [`lib/currency.dart`](lib/currency.dart), so no internet is needed: 1 USD = 89,500 LBP (official rate) and 1 USD = 0.86 EUR (approximate). LBP is shown without decimals (`89,500 LBP`), and the 10,000 USD limit is converted for each currency.
 
 ---
 
@@ -36,7 +38,7 @@ All three rules live in one file, [`lib/rules.dart`](lib/rules.dart). The app an
 - Material 3 widgets (forms with validators, date picker, dialogs, snack bars) cover every screen the exam asks for.
 - It is the framework we used in the course labs.
 
-Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date formatting), `barcode_widget` (draws the barcode image).
+Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date and number formatting), `barcode_widget` (draws the barcode image).
 
 ---
 
@@ -51,7 +53,8 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 | Detail screen with Edit, and Delete behind a *Delete <name>?* dialog | `lib/screens/detail_screen.dart` |
 | Persistence after closing the app (`shared_preferences`, JSON) | `lib/services/storage.dart` |
 | Terms of Use and Privacy Policy (accepted on first launch, always available in the ⋮ menu) | `lib/screens/legal_screen.dart`, `lib/screens/welcome_screen.dart` |
-| *Extra:* search and a status filter | `lib/screens/list_screen.dart` |
+| *Extra:* search by name | `lib/screens/list_screen.dart` |
+| *Extra:* price in USD, LBP or EUR, converted automatically when the currency changes | `lib/currency.dart`, `lib/screens/form_screen.dart` |
 | *Extra:* barcode drawn as an image on the form and detail screen | `lib/widgets/product_image.dart` |
 
 ### Design choices
@@ -68,7 +71,7 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 - Primary user: a student living alone. Core journey: *add food → see what expires soon → use it → remove it*. Every screen serves this journey. Notifications and recipes are "Won't now".
 
 **Similar apps (Pantry Check, Pantry by TFaces, PantrySmart, Pantry Inventory, Expirely)**
-- **Search bar with a filter.** Pantry Check and Pantry (TFaces) combine search with filters. PocketPantry has a search bar with a filter button (by status), and the Expired / Soon / OK tiles also work as quick filters.
+- **Search bar.** Pantry Check and Pantry (TFaces) put a search bar above the list. PocketPantry does the same, with Expired / Soon / OK counters under it.
 - **A picture on every row.** Pantry apps show an icon or thumbnail for each product. Here each product gets a letter avatar (e.g. **M** for Milk), so no extra input is needed.
 - **Barcode + Open Food Facts.** Pantry Inventory and PantrySmart fill in products from Open Food Facts. The barcode is also drawn as a scannable image on the detail screen.
 - **Colour-coded status** with the most urgent item first, and a summary of Expired / Soon / OK counts.
@@ -108,10 +111,11 @@ flutter test
 | `test/rules_test.dart` | Status at **−1, 0, 4 (threshold) and 5 (threshold + 1)**, calendar-day counting, **sort by days left with the A–Z tie-break**, days text, price format |
 | `test/validators_test.dart` | Name required and ≤ 40 characters, no past date when adding, price ≥ 0 with at most 2 decimals, barcode format |
 | `test/barcode_service_test.dart` | Correct URL, found, not found (status 0 / no name), no connection. Uses a mock HTTP client, so no internet is needed |
-| `test/model_test.dart` | Save/load (JSON) round trip; the barcode is optional |
-| `test/widget_test.dart` | Empty state, onboarding and terms acceptance, form errors and nothing saved, items still there after a restart, Edit opens the pre-filled form with *Save Changes*, Delete dialog (Cancel keeps the item, Delete removes it) |
+| `test/currency_test.dart` | 1 USD = 89,500 LBP and back, rounding per currency, `89,500 LBP` format, LBP has no decimals, the 10,000 USD limit in every currency |
+| `test/model_test.dart` | Save/load (JSON) round trip with the currency; the barcode is optional and old items default to USD |
+| `test/widget_test.dart` | Empty state, onboarding and terms acceptance, form errors and nothing saved, items still there after a restart, Edit opens the pre-filled form with *Save Changes*, Delete dialog (Cancel keeps the item, Delete removes it), changing USD → LBP turns 1 into 89500 |
 
-27 tests in total, all passing.
+33 tests in total, all passing.
 
 ---
 
@@ -121,13 +125,17 @@ flutter test
 |---|---|---|
 | ![Welcome 1](docs/screenshots/01_welcome_1.png) | ![Welcome 2](docs/screenshots/01_welcome_2.png) | ![Welcome 3](docs/screenshots/01_welcome_3.png) |
 
-| Empty list | List (3 statuses, sorted) | Filters |
+| Empty list | List (3 statuses, sorted) | Add form with errors |
 |---|---|---|
-| ![Empty](docs/screenshots/02_empty.png) | ![List](docs/screenshots/03_list.png) | ![Filters](docs/screenshots/03b_filters.png) |
+| ![Empty](docs/screenshots/02_empty.png) | ![List](docs/screenshots/03_list.png) | ![Form errors](docs/screenshots/04_form_errors.png) |
 
-| Add form with errors | Barcode found | Barcode not found |
+| Currency drop-down | 1 USD converted to LBP | Barcode found |
 |---|---|---|
-| ![Form errors](docs/screenshots/04_form_errors.png) | ![Found](docs/screenshots/05_lookup_found.png) | ![Not found](docs/screenshots/05b_lookup_not_found.png) |
+| ![Currency menu](docs/screenshots/04b_currency_menu.png) | ![Converted](docs/screenshots/04c_currency_converted.png) | ![Found](docs/screenshots/05_lookup_found.png) |
+
+| Barcode not found |
+|---|
+| ![Not found](docs/screenshots/05b_lookup_not_found.png) |
 
 | Detail (with barcode image) | Delete dialog | Edit |
 |---|---|---|

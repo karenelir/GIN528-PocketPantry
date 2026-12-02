@@ -63,15 +63,15 @@ void main() {
     final c = PantryController();
     final now = DateTime.now();
     final d = DateTime(now.year, now.month, now.day);
-    for (final (name, days, price, code) in [
-      ('Milk', -1, 1.20, null),
-      ('Greek yogurt', 0, 0.90, null),
-      ('Eggs', 2, 3.50, '5012345678900'),
-      ('Chicken breast', 2, 7.25, null),
-      ('Strawberries', 4, 4.80, null),
-      ('Spinach', 5, 2.10, null),
-      ('Nutella', 40, 5.99, '3017624010701'),
-      ('Pasta', 120, 1.75, null),
+    for (final (name, days, price, cur, code) in [
+      ('Milk', -1, 1.20, 'USD', null),
+      ('Greek yogurt', 0, 0.90, 'USD', null),
+      ('Eggs', 2, 3.50, 'USD', '5012345678900'),
+      ('Chicken breast', 2, 7.25, 'USD', null),
+      ('Strawberries', 4, 4.20, 'EUR', null),
+      ('Spinach', 5, 180000.0, 'LBP', null),
+      ('Nutella', 40, 5.99, 'USD', '3017624010701'),
+      ('Pasta', 120, 1.75, 'USD', null),
     ]) {
       await c.add(
         PantryItem(
@@ -79,6 +79,7 @@ void main() {
           name: name,
           expiry: d.add(Duration(days: days)),
           price: price,
+          currency: cur,
           barcode: code,
         ),
       );
@@ -113,12 +114,27 @@ void main() {
     await snap(t, '02_empty');
   });
 
-  shotTest('list and filters', (t) async {
+  shotTest('list', (t) async {
     phone(t);
     await t.pumpWidget(app(await seeded()));
     await snap(t, '03_list');
-    await t.tap(find.byTooltip('Filters'));
-    await snap(t, '03b_filters');
+  });
+
+  shotTest('currency conversion', (t) async {
+    phone(t);
+    await t.pumpWidget(app(PantryController()));
+    await t.tap(find.byTooltip('Add item'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextFormField, 'Name *'), 'Labneh');
+    await t.enterText(find.widgetWithText(TextFormField, 'Price *'), '1');
+    await t.ensureVisible(find.text('USD'));
+    await t.tap(find.text('USD'));
+    await t.pumpAndSettle();
+    await snap(t, '04b_currency_menu');
+    await t.tap(find.text('LBP').last);
+    await t.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await snap(t, '04c_currency_converted');
   });
 
   shotTest('form errors', (t) async {
