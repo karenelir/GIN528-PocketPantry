@@ -5,9 +5,12 @@ import 'package:intl/intl.dart';
 import '../models/pantry_item.dart';
 import '../rules.dart';
 import '../services/barcode_service.dart';
+import '../theme.dart';
 import '../validators.dart';
 
-/// Add / Edit screen. When [existing] is null we are adding a new item.
+/// Add / Edit screen (the same screen is reused for both).
+/// When [existing] is null we are adding a new item; otherwise the fields are
+/// pre-filled and the button says "Save Changes".
 /// When the form is valid it closes and returns the saved PantryItem.
 class FormScreen extends StatefulWidget {
   final PantryItem? existing;
@@ -149,6 +152,7 @@ class _FormScreenState extends State<FormScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: dangerRed),
             child: const Text('Discard'),
           ),
         ],
@@ -159,10 +163,6 @@ class _FormScreenState extends State<FormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dateText = _expiry == null
-        ? 'Tap to choose'
-        : DateFormat('EEE d MMM yyyy').format(_expiry!);
-
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) async {
@@ -172,144 +172,78 @@ class _FormScreenState extends State<FormScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_isAdding ? 'Add item' : 'Edit item')),
+        appBar: AppBar(
+          leadingWidth: 96,
+          // maybePop goes through PopScope, so unsaved changes are confirmed.
+          leading: TextButton(
+            onPressed: () => Navigator.maybePop(context),
+            child: const Text('Cancel', style: TextStyle(fontSize: 16)),
+          ),
+          title: Text(_isAdding ? 'Add product' : 'Edit product'),
+        ),
         body: Form(
           key: _formKey,
           onChanged: () {
             if (!_dirty) setState(() => _dirty = true);
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              _sectionTitle('Barcode (optional)'),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _barcode,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      validator: validateBarcode,
+              const SectionLabel('Barcode (optional)'),
+              SoftCard(child: _barcodeSection()),
+              const SectionLabel('Product'),
+              SoftCard(
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: _name,
+                      maxLength: maxNameLength,
+                      textCapitalization: TextCapitalization.sentences,
+                      validator: validateName,
                       decoration: const InputDecoration(
-                        labelText: 'Barcode',
-                        hintText: 'e.g. 3017624010701',
-                        prefixIcon: Icon(Icons.qr_code),
+                        labelText: 'Name *',
+                        prefixIcon: Icon(Icons.fastfood_outlined),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    height: 56,
-                    child: FilledButton.tonal(
-                      // null disables the button while waiting, so the user
-                      // cannot send the same request twice.
-                      onPressed: _lookingUp ? null : _lookup,
-                      child: _lookingUp
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : const Text('Look up'),
-                    ),
-                  ),
-                ],
-              ),
-              if (_lookupMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, left: 4),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _lookupOk ? Icons.check_circle : Icons.info_outline,
-                        size: 18,
-                        color: _lookupOk
-                            ? Colors.green.shade700
-                            : Colors.red.shade700,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          _lookupMessage!,
-                          style: TextStyle(
-                            color: _lookupOk
-                                ? Colors.green.shade700
-                                : Colors.red.shade700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 20),
-              _sectionTitle('Details'),
-              TextFormField(
-                controller: _name,
-                maxLength: maxNameLength,
-                textCapitalization: TextCapitalization.sentences,
-                validator: validateName,
-                decoration: const InputDecoration(
-                  labelText: 'Name *',
-                  prefixIcon: Icon(Icons.fastfood_outlined),
+                    const SizedBox(height: 6),
+                    _dateField(),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              // A FormField so the date gets the same error style as the
-              // text fields. The user never types a date: recognition over
-              // recall, and no invalid date format is possible.
-              FormField<DateTime>(
-                initialValue: _expiry,
-                validator: (v) =>
-                    validateExpiry(v, DateTime.now(), isAdding: _isAdding),
-                builder: (field) => InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => _pickDate(field),
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: 'Expiry date *',
-                      prefixIcon: const Icon(Icons.event),
-                      suffixIcon: const Icon(Icons.arrow_drop_down),
-                      errorText: field.errorText,
-                    ),
-                    child: Text(dateText),
+              // Rule C: my extra field is Price.
+              const SectionLabel('Price'),
+              SoftCard(
+                child: TextFormField(
+                  controller: _price,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
+                  validator: validatePrice,
+                  decoration: const InputDecoration(
+                    labelText: 'Price *',
+                    hintText: '0.00',
+                    prefixIcon: Icon(Icons.payments_outlined),
+                    suffixText: currency,
+                    helperText: 'A number ≥ 0, e.g. 3.50',
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                ],
-                validator: validatePrice,
-                decoration: const InputDecoration(
-                  labelText: 'Price *',
-                  hintText: '0.00',
-                  prefixIcon: Icon(Icons.payments_outlined),
-                  suffixText: currency,
-                ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+                child: Text('* required', style: TextStyle(color: muted)),
               ),
-              const SizedBox(height: 8),
-              Text('* required', style: TextStyle(color: Colors.grey.shade600)),
             ],
           ),
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton.icon(
+            child: FilledButton(
               onPressed: _save,
-              icon: const Icon(Icons.check),
-              label: Text(_isAdding ? 'Save item' : 'Save changes'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
+              child: Text(_isAdding ? 'Save product' : 'Save Changes'),
             ),
           ),
         ),
@@ -317,13 +251,148 @@ class _FormScreenState extends State<FormScreen> {
     );
   }
 
-  Widget _sectionTitle(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-    ),
-  );
+  Widget _barcodeSection() {
+    final msgColor = _lookupOk ? statusColor(ItemStatus.ok) : dangerRed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _barcode,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: validateBarcode,
+                decoration: const InputDecoration(
+                  labelText: 'Barcode',
+                  hintText: 'e.g. 3017624010701',
+                  prefixIcon: Icon(Icons.qr_code_rounded),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            SizedBox(
+              height: 56,
+              child: FilledButton.tonal(
+                // null disables the button while waiting, so the user
+                // cannot send the same request twice.
+                onPressed: _lookingUp ? null : _lookup,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(96, 56),
+                  backgroundColor: brandGreenLight,
+                  foregroundColor: brandGreen,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _lookingUp
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
+                      )
+                    : const Text('Look up'),
+              ),
+            ),
+          ],
+        ),
+        if (_lookingUp)
+          const Padding(
+            padding: EdgeInsets.only(top: 10, left: 4),
+            child: Text(
+              'Searching Open Food Facts…',
+              style: TextStyle(color: muted),
+            ),
+          ),
+        if (_lookupMessage != null)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: msgColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _lookupOk
+                      ? Icons.check_circle_rounded
+                      : Icons.info_outline_rounded,
+                  size: 18,
+                  color: msgColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _lookupMessage!,
+                    style: TextStyle(
+                      color: msgColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// A FormField so the date gets the same error style as the text fields.
+  /// The user never types a date: recognition over recall, and no invalid
+  /// date format is possible. Below it, a live preview of the status.
+  Widget _dateField() {
+    return FormField<DateTime>(
+      initialValue: _expiry,
+      validator: (v) => validateExpiry(v, DateTime.now(), isAdding: _isAdding),
+      builder: (field) {
+        final days = _expiry == null
+            ? null
+            : daysLeft(_expiry!, DateTime.now());
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _pickDate(field),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: 'Expiry date *',
+                  prefixIcon: const Icon(Icons.event_rounded),
+                  suffixIcon: const Icon(Icons.expand_more_rounded),
+                  errorText: field.errorText,
+                ),
+                child: Text(
+                  _expiry == null
+                      ? 'Tap to choose'
+                      : DateFormat('EEE d MMM yyyy').format(_expiry!),
+                  style: TextStyle(color: _expiry == null ? muted : ink),
+                ),
+              ),
+            ),
+            if (days != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10, left: 4),
+                child: Row(
+                  children: [
+                    StatusBadge(statusFor(days)),
+                    const SizedBox(width: 8),
+                    Text(
+                      days < 0
+                          ? 'Expired ${daysText(days)}'
+                          : 'Expires ${daysText(days)}',
+                      style: const TextStyle(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Today at midnight in local time (what the date picker works with).

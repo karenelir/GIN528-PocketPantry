@@ -17,12 +17,17 @@ class DetailScreen extends StatelessWidget {
     required this.itemId,
   });
 
+  /// Reuses the Add/Edit form with the fields pre-filled.
   Future<void> _edit(BuildContext context, PantryItem item) async {
     final updated = await Navigator.push<PantryItem>(
       context,
       MaterialPageRoute(builder: (_) => FormScreen(existing: item)),
     );
-    if (updated != null) controller.update(updated);
+    if (updated == null) return;
+    await controller.update(updated); // saved + list refreshed
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Changes saved')));
   }
 
   /// Destructive action -> confirmation dialog (lecture 2). Only the Delete
@@ -31,26 +36,59 @@ class DetailScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${item.name}?'),
-        content: const Text('This item will be removed from your pantry.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+        icon: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: dangerRed.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            child: const Text('Delete'),
+          child: const Icon(
+            Icons.delete_outline_rounded,
+            color: dangerRed,
+            size: 30,
+          ),
+        ),
+        title: Text('Delete ${item.name}?'),
+        content: const Text(
+          'This item will be removed from your pantry.',
+          textAlign: TextAlign.center,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    foregroundColor: ink,
+                  ),
+                  child: const Text('Cancel'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    backgroundColor: dangerRed,
+                  ),
+                  child: const Text('Delete'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
     if (confirmed != true || !context.mounted) return;
 
-    controller.remove(item.id);
+    await controller.remove(item.id);
+    if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
+    Navigator.pop(context); // back to the list
     // Undo lets the user recover from a slip (lecture 2: "provide undo").
     messenger.showSnackBar(
       SnackBar(
@@ -73,67 +111,112 @@ class DetailScreen extends StatelessWidget {
         final days = daysLeft(item.expiry, DateTime.now());
         final status = statusFor(days);
         final color = statusColor(status);
+        final dateText = DateFormat('EEE d MMM yyyy').format(item.expiry);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Item details')),
+          appBar: AppBar(title: const Text('Product details')),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              // Header: big status so the most important info comes first.
-              Container(
+              // Hero card: the most important information first.
+              SoftCard(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(statusIcon(status), color: color, size: 40),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.name,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: color, width: 5),
                           ),
-                          const SizedBox(height: 4),
+                          child: Icon(statusIcon(status), color: color),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.name,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  color: ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                formatPrice(item.price),
+                                style: const TextStyle(
+                                  color: muted,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.event_rounded, color: color, size: 20),
+                          const SizedBox(width: 8),
                           Text(
                             days < 0
                                 ? 'Expired ${daysText(days)}'
                                 : 'Expires ${daysText(days)}',
-                            style: TextStyle(color: color, fontSize: 16),
+                            style: TextStyle(
+                              color: color,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                           ),
+                          const Spacer(),
+                          StatusBadge(status),
                         ],
                       ),
                     ),
-                    StatusBadge(status),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              Card(
-                margin: EdgeInsets.zero,
+              const SectionLabel('Information'),
+              SoftCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   children: [
                     _row(Icons.fastfood_outlined, 'Name', item.name),
+                    _divider(),
+                    _row(Icons.event_rounded, 'Expiry date', dateText),
+                    _divider(),
                     _row(
-                      Icons.event,
-                      'Expiry date',
-                      DateFormat('EEE d MMM yyyy').format(item.expiry),
+                      Icons.hourglass_bottom_rounded,
+                      'Days remaining',
+                      daysText(days),
                     ),
-                    _row(Icons.hourglass_bottom, 'Days left', daysText(days)),
+                    _divider(),
                     _row(Icons.flag_outlined, 'Status', statusLabel(status)),
+                    _divider(),
                     _row(
                       Icons.payments_outlined,
                       'Price',
                       formatPrice(item.price),
                     ),
-                    _row(Icons.qr_code, 'Barcode', item.barcode ?? '—'),
+                    _divider(),
+                    _row(Icons.qr_code_rounded, 'Barcode', item.barcode ?? '—'),
                   ],
                 ),
               ),
@@ -149,11 +232,11 @@ class DetailScreen extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _delete(context, item),
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(Icons.delete_outline_rounded),
                       label: const Text('Delete'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red.shade700,
-                        minimumSize: const Size.fromHeight(52),
+                        foregroundColor: dangerRed,
+                        side: const BorderSide(color: dangerRed),
                       ),
                     ),
                   ),
@@ -163,9 +246,6 @@ class DetailScreen extends StatelessWidget {
                       onPressed: () => _edit(context, item),
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Edit'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
-                      ),
                     ),
                   ),
                 ],
@@ -177,12 +257,19 @@ class DetailScreen extends StatelessWidget {
     );
   }
 
+  Widget _divider() =>
+      const Divider(height: 1, indent: 56, endIndent: 16, color: line);
+
   Widget _row(IconData icon, String label, String value) => ListTile(
-    leading: Icon(icon),
-    title: Text(label, style: TextStyle(color: Colors.grey.shade700)),
+    leading: Icon(icon, color: brandGreen),
+    title: Text(label, style: const TextStyle(color: muted)),
     trailing: Text(
       value,
-      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 15,
+        color: ink,
+      ),
     ),
   );
 }

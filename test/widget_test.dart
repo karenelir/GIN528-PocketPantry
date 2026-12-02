@@ -35,9 +35,9 @@ void main() {
   ) async {
     final controller = PantryController();
     await tester.pumpWidget(app(controller));
-    await tester.tap(find.text('Add item'));
+    await tester.tap(find.byTooltip('Add item'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save item'));
+    await tester.tap(find.text('Save product'));
     await tester.pumpAndSettle();
     expect(find.text('Name is required'), findsOneWidget);
     expect(find.text('Choose an expiry date'), findsOneWidget);
@@ -60,7 +60,51 @@ void main() {
     await tester.pumpWidget(app(reopened));
     expect(find.text('PocketPantry (1)'), findsOneWidget);
     expect(find.text('Milk'), findsOneWidget);
-    expect(find.text('today · 1.25 USD'), findsOneWidget);
+    expect(find.text('today'), findsOneWidget);
+    expect(find.text('1.25 USD'), findsOneWidget);
     expect(find.text('Soon'), findsWidgets);
+  });
+
+  Future<PantryController> withMilk(WidgetTester tester) async {
+    final c = PantryController();
+    await c.add(
+      PantryItem(id: '1', name: 'Milk', expiry: DateTime.now(), price: 1.25),
+    );
+    await tester.pumpWidget(app(c));
+    await tester.tap(find.text('Milk'));
+    await tester.pumpAndSettle();
+    return c;
+  }
+
+  testWidgets('edit opens the form pre-filled with Save Changes', (
+    tester,
+  ) async {
+    await withMilk(tester);
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit product'), findsOneWidget);
+    expect(find.text('Save Changes'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Milk'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '1.25'), findsOneWidget);
+  });
+
+  testWidgets('delete dialog: Cancel keeps the item, Delete removes it', (
+    tester,
+  ) async {
+    final c = await withMilk(tester);
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Milk?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(c.count, 1);
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(c.count, 0);
+    expect(find.text('Your pantry is empty'), findsOneWidget);
   });
 }
