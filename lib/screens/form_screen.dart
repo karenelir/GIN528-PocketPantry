@@ -9,6 +9,7 @@ import '../services/barcode_service.dart';
 import '../theme.dart';
 import '../validators.dart';
 import '../widgets/product_image.dart';
+import 'scan_screen.dart';
 
 /// Add / Edit screen (the same screen is reused for both).
 /// When [existing] is null we are adding a new item; otherwise the fields are
@@ -17,8 +18,24 @@ import '../widgets/product_image.dart';
 class FormScreen extends StatefulWidget {
   final PantryItem? existing;
   final BarcodeService barcodeService;
-  FormScreen({super.key, this.existing, BarcodeService? barcodeService})
-    : barcodeService = barcodeService ?? BarcodeService();
+
+  /// Opens the camera and returns the scanned barcode (null = cancelled).
+  /// Tests pass a fake one, because there is no camera in a test.
+  final Future<String?> Function(BuildContext context) scanner;
+
+  FormScreen({
+    super.key,
+    this.existing,
+    BarcodeService? barcodeService,
+    Future<String?> Function(BuildContext context)? scanner,
+  }) : barcodeService = barcodeService ?? BarcodeService(),
+       scanner = scanner ?? _openCamera;
+
+  static Future<String?> _openCamera(BuildContext context) =>
+      Navigator.push<String>(
+        context,
+        MaterialPageRoute(builder: (_) => const ScanScreen()),
+      );
 
   @override
   State<FormScreen> createState() => _FormScreenState();
@@ -31,6 +48,7 @@ class _FormScreenState extends State<FormScreen> {
   late final TextEditingController _barcode;
   DateTime? _expiry;
   String _currency = defaultCurrency; // chosen in the drop-down
+  String? _imageUrl; // product photo, filled by a successful lookup
   bool _dirty = false; // true after the user changes something
   bool _lookingUp = false; // true while waiting for Open Food Facts
   String? _lookupMessage; // result text shown under the barcode field
@@ -51,6 +69,7 @@ class _FormScreenState extends State<FormScreen> {
     _price.addListener(() => setState(() {}));
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
+    _imageUrl = item?.imageUrl;
     // Redraw the barcode preview while the user types.
     _barcode.addListener(() => setState(() {}));
   }
@@ -86,6 +105,16 @@ class _FormScreenState extends State<FormScreen> {
     }
   }
 
+  /// Scans with the camera, then looks the product up straight away.
+  Future<void> _scan() async {
+    FocusScope.of(context).unfocus();
+    final code = await widget.scanner(context);
+    if (code == null || !mounted) return;
+    _barcode.text = code;
+    _dirty = true;
+    await _lookup();
+  }
+
   /// Barcode lookup: shows a spinner, then fills the name or shows an error.
   Future<void> _lookup() async {
     FocusScope.of(context).unfocus(); // hide the keyboard
@@ -116,6 +145,8 @@ class _FormScreenState extends State<FormScreen> {
               ? result.productName!.substring(0, maxNameLength)
               : result.productName!;
           _lookupMessage = 'Found: ${_name.text}';
+          // Keep the old photo if Open Food Facts has none for this product.
+          _imageUrl = result.imageUrl ?? _imageUrl;
           _lookupOk = true;
           _dirty = true;
         case LookupStatus.notFound:
@@ -156,6 +187,7 @@ class _FormScreenState extends State<FormScreen> {
       price: parsePrice(_price.text, _currency)!,
       currency: _currency,
       barcode: barcode.isEmpty ? null : barcode,
+      imageUrl: _imageUrl,
     );
     Navigator.pop(context, item);
   }
@@ -209,39 +241,45 @@ class _FormScreenState extends State<FormScreen> {
           onChanged: () {
             if (!_dirty) setState(() => _dirty = true);
           },
-          child: ListView(
+          // The form is short, so every field is built at once (a lazy
+          // ListView would skip the fields below the screen when saving).
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              // Required fields first; optional extras at the end.
-              const SectionLabel('Barcode (optional)'),
-              SoftCard(child: _barcodeSection()),
-              const SectionLabel('Product'),
-              SoftCard(
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: _name,
-                      maxLength: maxNameLength,
-                      textCapitalization: TextCapitalization.sentences,
-                      validator: validateName,
-                      decoration: const InputDecoration(
-                        labelText: 'Name *',
-                        prefixIcon: Icon(Icons.fastfood_outlined),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionLabel('Photo (optional)'),
+                SoftCard(child: _photoSection()),
+                const SectionLabel('Barcode (optional)'),
+                SoftCard(child: _barcodeSection()),
+                const SectionLabel('Product'),
+                SoftCard(
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _name,
+                        maxLength: maxNameLength,
+                        textCapitalization: TextCapitalization.sentences,
+                        validator: validateName,
+                        decoration: const InputDecoration(
+                          labelText: 'Name *',
+                          prefixIcon: Icon(Icons.fastfood_outlined),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    _dateField(),
-                  ],
+                      const SizedBox(height: 6),
+                      _dateField(),
+                    ],
+                  ),
                 ),
-              ),
-              // Rule C: my extra field is Price.
-              const SectionLabel('Price'),
-              SoftCard(child: _priceSection()),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
-                child: Text('* required', style: TextStyle(color: muted)),
-              ),
-            ],
+                // Rule C: my extra field is Price.
+                const SectionLabel('Price'),
+                SoftCard(child: _priceSection()),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
+                  child: Text('* required', style: TextStyle(color: muted)),
+                ),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: SafeArea(
@@ -287,9 +325,9 @@ class _FormScreenState extends State<FormScreen> {
                   hintText: currencyOf(_currency).decimals == 0 ? '0' : '0.00',
                   prefixIcon: const Icon(Icons.payments_outlined),
                   helperText: currencyOf(_currency).decimals == 0
-                      ? 'Whole number, e.g. 89500'
-                      : 'A number ≥ 0, e.g. 3.50',
-                  helperMaxLines: 2,
+                      ? 'e.g. 89500'
+                      : 'e.g. 3.50',
+                  helperStyle: const TextStyle(fontSize: 12, color: muted),
                   errorMaxLines: 3,
                 ),
               ),
@@ -311,12 +349,12 @@ class _FormScreenState extends State<FormScreen> {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 10, left: 4),
+          padding: const EdgeInsets.only(top: 8, left: 4),
           child: Row(
             children: [
               const Icon(
                 Icons.currency_exchange_rounded,
-                size: 16,
+                size: 14,
                 color: muted,
               ),
               const SizedBox(width: 6),
@@ -324,8 +362,11 @@ class _FormScreenState extends State<FormScreen> {
                 child: Text(
                   showUsd
                       ? '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}'
-                      : '1 USD = 89,500 LBP = 0.86 EUR (fixed rates)',
+                      : _ratesText(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                    fontSize: 12,
                     color: showUsd ? brandGreen : muted,
                     fontWeight: showUsd ? FontWeight.w600 : FontWeight.normal,
                   ),
@@ -338,11 +379,105 @@ class _FormScreenState extends State<FormScreen> {
     );
   }
 
+  /// The product photo comes from Open Food Facts when a barcode is found.
+  Widget _photoSection() {
+    final url = _imageUrl;
+    if (url == null) {
+      // Empty photo area; it fills in when a barcode is found.
+      return Container(
+        height: 120,
+        decoration: BoxDecoration(
+          color: brandGreenLight.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(Icons.image_outlined, color: brandGreen, size: 40),
+      );
+    }
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            height: 180,
+            width: double.infinity,
+            color: Colors.white,
+            child: Image.network(
+              url,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Center(
+                child: Text(
+                  'Photo not available offline',
+                  style: TextStyle(color: muted),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Photo: Open Food Facts',
+                style: TextStyle(color: muted, fontSize: 13),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() {
+                _imageUrl = null;
+                _dirty = true;
+              }),
+              style: TextButton.styleFrom(foregroundColor: dangerRed),
+              icon: const Icon(Icons.close_rounded, size: 18),
+              label: const Text('Remove photo'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// "1 USD = 89,500 LBP = 0.92 EUR · 2 Dec" (date of the live rates).
+  String _ratesText() {
+    final others = [
+      for (final c in currencies)
+        if (c.code != defaultCurrency)
+          formatPrice(exchangeRates.perUsd(c.code), c.code),
+    ].join(' = ');
+    final updated = exchangeRates.updated;
+    final when = updated == null
+        ? 'offline rates'
+        : DateFormat('d MMM').format(updated.toLocal());
+    return '1 USD = $others · $when';
+  }
+
   Widget _barcodeSection() {
     final msgColor = _lookupOk ? statusColor(ItemStatus.ok) : dangerRed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Scanning is the main way: no typing, no typing mistakes.
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _lookingUp ? null : _scan,
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: const Text('Scan barcode'),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Expanded(child: Divider(color: line)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text('or type it', style: TextStyle(color: muted)),
+              ),
+              Expanded(child: Divider(color: line)),
+            ],
+          ),
+        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

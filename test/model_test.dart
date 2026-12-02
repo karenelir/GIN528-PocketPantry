@@ -10,6 +10,7 @@ void main() {
       price: 89500,
       currency: 'LBP',
       barcode: '3017624010701',
+      imageUrl: 'https://images.example/n.jpg',
     );
     final back = PantryItem.fromJson(item.toJson());
     expect(back.id, '1');
@@ -18,6 +19,7 @@ void main() {
     expect(back.price, 89500);
     expect(back.currency, 'LBP');
     expect(back.barcode, '3017624010701');
+    expect(back.imageUrl, 'https://images.example/n.jpg');
   });
 
   test('barcode is optional and currency defaults to USD', () {
@@ -28,6 +30,7 @@ void main() {
       'price': 1.2,
     });
     expect(item.barcode, isNull);
+    expect(item.imageUrl, isNull);
     expect(item.currency, 'USD'); // items saved before currencies existed
     expect(item.toJson()['expiry'], '2026-12-01');
   });

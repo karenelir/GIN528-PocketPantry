@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'pantry_controller.dart';
 import 'screens/list_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/rates_service.dart';
 import 'services/storage.dart';
 import 'theme.dart';
 
@@ -13,6 +16,8 @@ Future<void> main() async {
   final controller = PantryController(storage: storage);
   await controller.load(); // read the saved items from the phone
   final accepted = await storage.hasAcceptedTerms();
+  // Today's exchange rates, in the background (the app does not wait).
+  unawaited(RatesService().refresh());
   runApp(
     PocketPantryApp(
       controller: controller,

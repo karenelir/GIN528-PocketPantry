@@ -120,6 +120,30 @@ class DetailScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              // Product photo at the top, when there is one.
+              if (item.imageUrl != null) ...[
+                SoftCard(
+                  padding: const EdgeInsets.all(12),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      height: 200,
+                      width: double.infinity,
+                      child: Image.network(
+                        item.imageUrl!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Text(
+                            'Photo not available offline',
+                            style: TextStyle(color: muted),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               // Hero card: the most important information first.
               SoftCard(
                 padding: const EdgeInsets.all(20),
@@ -128,7 +152,11 @@ class DetailScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        ProductAvatar(name: item.name, size: 72),
+                        ProductAvatar(
+                          name: item.name,
+                          imageUrl: item.imageUrl,
+                          size: 72,
+                        ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(

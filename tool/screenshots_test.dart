@@ -145,7 +145,7 @@ void main() {
     await t.enterText(find.widgetWithText(TextFormField, 'Price *'), '-2');
     await t.tap(find.text('Save product'));
     await t.pumpAndSettle();
-    await t.drag(find.byType(ListView).first, const Offset(0, -500));
+    await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -900));
     await snap(t, '04_form_errors');
   });
 

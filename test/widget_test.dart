@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:pocket_pantry/main.dart';
 import 'package:pocket_pantry/models/pantry_item.dart';
 import 'package:pocket_pantry/pantry_controller.dart';
+import 'package:pocket_pantry/screens/form_screen.dart';
+import 'package:pocket_pantry/services/barcode_service.dart';
 import 'package:pocket_pantry/services/storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -92,6 +96,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, '89500'), findsOneWidget);
     expect(find.text('≈ 1.00 USD'), findsOneWidget);
+  });
+
+  testWidgets('a scanned barcode is looked up and fills the name', (
+    tester,
+  ) async {
+    phone(tester);
+    final service = BarcodeService(
+      client: MockClient(
+        (_) async => http.Response(
+          '{"status":1,"product":{"product_name":"Nutella"}}',
+          200,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FormScreen(
+          barcodeService: service,
+          scanner: (_) async => '3017624010701', // no camera in a test
+        ),
+      ),
+    );
+    await tester.tap(find.text('Scan barcode'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '3017624010701'), findsOneWidget);
+    expect(find.text('Found: Nutella'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Nutella'), findsOneWidget);
   });
 
   Future<PantryController> withMilk(WidgetTester tester) async {
