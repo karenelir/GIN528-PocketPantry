@@ -1,11 +1,66 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocket_pantry/main.dart';
+import 'package:pocket_pantry/models/pantry_item.dart';
 import 'package:pocket_pantry/pantry_controller.dart';
+import 'package:pocket_pantry/services/storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Empty list shows the empty message and count 0', (tester) async {
-    await tester.pumpWidget(PocketPantryApp(controller: PantryController()));
+  // Fake, empty shared_preferences in memory for every test.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  Widget app(PantryController c, {bool accepted = true}) => PocketPantryApp(
+    controller: c,
+    storage: PantryStorage(),
+    acceptedTerms: accepted,
+  );
+
+  testWidgets('empty list shows the message and count 0', (tester) async {
+    await tester.pumpWidget(app(PantryController()));
     expect(find.text('PocketPantry (0)'), findsOneWidget);
     expect(find.text('Your pantry is empty'), findsOneWidget);
+  });
+
+  testWidgets('first launch asks to accept the terms', (tester) async {
+    await tester.pumpWidget(app(PantryController(), accepted: false));
+    expect(find.text('Agree and continue'), findsOneWidget);
+    await tester.tap(find.text('Agree and continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your pantry is empty'), findsOneWidget);
+  });
+
+  testWidgets('saving an empty form shows errors and saves nothing', (
+    tester,
+  ) async {
+    final controller = PantryController();
+    await tester.pumpWidget(app(controller));
+    await tester.tap(find.text('Add item'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name is required'), findsOneWidget);
+    expect(find.text('Choose an expiry date'), findsOneWidget);
+    expect(
+      find.text('Price is required (use 0 if it was free)'),
+      findsOneWidget,
+    );
+    expect(controller.count, 0);
+  });
+
+  testWidgets('items are still there after the app restarts', (tester) async {
+    final first = PantryController();
+    await first.add(
+      PantryItem(id: '1', name: 'Milk', expiry: DateTime.now(), price: 1.25),
+    );
+
+    // A new controller reads from the same (mock) storage, like reopening.
+    final reopened = PantryController();
+    await reopened.load();
+    await tester.pumpWidget(app(reopened));
+    expect(find.text('PocketPantry (1)'), findsOneWidget);
+    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('today · 1.25 USD'), findsOneWidget);
+    expect(find.text('Soon'), findsWidgets);
   });
 }
