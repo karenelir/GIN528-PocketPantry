@@ -4,18 +4,40 @@ import '../models/pantry_item.dart';
 import '../pantry_controller.dart';
 import '../rules.dart';
 import '../theme.dart';
+import 'detail_screen.dart';
+import 'form_screen.dart';
+import 'legal_screen.dart';
 
 /// Main screen: the sorted list of items with a summary at the top.
 class ListScreen extends StatelessWidget {
   final PantryController controller;
   const ListScreen({super.key, required this.controller});
 
-  void _openAdd(BuildContext context) {
-    // The add screen is connected in the next step.
+  Future<void> _openAdd(BuildContext context) async {
+    final item = await Navigator.push<PantryItem>(
+      context,
+      MaterialPageRoute(builder: (_) => const FormScreen()),
+    );
+    if (item == null || !context.mounted) return;
+    controller.add(item);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('${item.name} added')));
   }
 
   void _openDetail(BuildContext context, PantryItem item) {
-    // The detail screen is connected in the next step.
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DetailScreen(controller: controller, itemId: item.id),
+      ),
+    );
+  }
+
+  void _openLegal(BuildContext context, String which) {
+    final page = which == 'terms'
+        ? const LegalScreen(title: 'Terms of Use', sections: termsSections)
+        : const LegalScreen(title: 'Privacy Policy', sections: privacySections);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   }
 
   @override
@@ -26,7 +48,20 @@ class ListScreen extends StatelessWidget {
         final today = DateTime.now();
         final items = controller.sortedItems(today);
         return Scaffold(
-          appBar: AppBar(title: Text('PocketPantry (${items.length})')),
+          appBar: AppBar(
+            title: Text('PocketPantry (${items.length})'),
+            actions: [
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (value) => _openLegal(context, value),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'terms', child: Text('Terms of Use')),
+                  PopupMenuItem(
+                      value: 'privacy', child: Text('Privacy Policy')),
+                ],
+              ),
+            ],
+          ),
           body: items.isEmpty
               ? _EmptyState(onAdd: () => _openAdd(context))
               : ListView(
