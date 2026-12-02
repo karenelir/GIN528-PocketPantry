@@ -16,6 +16,10 @@ const Color muted = Color(0xFF6B756F); // secondary text
 const Color line = Color(0xFFECE7DC); // card borders
 const Color dangerRed = Color(0xFFC94040);
 
+/// Font used where a style is set directly in the theme (app bar, buttons).
+/// Roboto is the Android system font; iOS falls back to its own system font.
+const String appFont = 'Roboto';
+
 Color statusColor(ItemStatus s) {
   switch (s) {
     case ItemStatus.expired:
@@ -54,6 +58,7 @@ ThemeData buildTheme() {
       centerTitle: true,
       foregroundColor: ink,
       titleTextStyle: TextStyle(
+        fontFamily: appFont,
         fontSize: 18,
         fontWeight: FontWeight.w700,
         color: ink,
@@ -81,14 +86,22 @@ ThemeData buildTheme() {
         backgroundColor: brandGreen,
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: appFont,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(
+          fontFamily: appFont,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -139,10 +152,80 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-/// App logo: a fridge icon in a soft green rounded square.
+/// App logo: a basket in a green rounded square with a small leaf badge
+/// ("fresh food"). Optionally followed by the word "PocketPantry".
 class PantryLogo extends StatelessWidget {
   final double size;
-  const PantryLogo({super.key, this.size = 44});
+  final bool showName;
+  const PantryLogo({super.key, this.size = 44, this.showName = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF5A9E73), brandGreen],
+              ),
+              borderRadius: BorderRadius.circular(size * 0.3),
+            ),
+            child: Icon(
+              Icons.shopping_basket_rounded,
+              color: Colors.white,
+              size: size * 0.56,
+            ),
+          ),
+          Positioned(
+            right: -size * 0.12,
+            top: -size * 0.12,
+            child: Container(
+              padding: EdgeInsets.all(size * 0.06),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2C14E),
+                shape: BoxShape.circle,
+                border: Border.all(color: cream, width: size * 0.05),
+              ),
+              child: Icon(Icons.eco, color: brandGreen, size: size * 0.22),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!showName) return mark;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark,
+        SizedBox(width: size * 0.28),
+        Text(
+          'PocketPantry',
+          style: TextStyle(
+            fontSize: size * 0.42,
+            fontWeight: FontWeight.w800,
+            color: brandGreen,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Round icon for a category (or any icon) on a soft tinted background.
+class IconBubble extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const IconBubble(this.icon, this.color, {super.key, this.size = 48});
 
   @override
   Widget build(BuildContext context) {
@@ -150,10 +233,10 @@ class PantryLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: brandGreen,
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(size * 0.32),
       ),
-      child: Icon(Icons.kitchen_rounded, color: Colors.white, size: size * 0.6),
+      child: Icon(icon, color: color, size: size * 0.52),
     );
   }
 }
