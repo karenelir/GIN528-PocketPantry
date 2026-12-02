@@ -13,13 +13,16 @@ class LegalScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('Last updated: 2 December 2026',
-              style: TextStyle(color: Colors.grey.shade600)),
+          Text(
+            'Last updated: 2 December 2026',
+            style: TextStyle(color: Colors.grey.shade600),
+          ),
           for (final (heading, body) in sections) ...[
             const SizedBox(height: 18),
-            Text(heading,
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(
+              heading,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             Text(body, style: const TextStyle(height: 1.45)),
           ],
@@ -34,34 +37,34 @@ const termsSections = [
     'About PocketPantry',
     'PocketPantry helps you remember the food you have at home and shows '
         'what expires soon. It was built as a university project for the '
-        'course GIN528 Mobile Programming.'
+        'course GIN528 Mobile Programming.',
   ),
   (
     'Not food-safety advice',
     'The dates and statuses in the app come only from what you enter. '
         'PocketPantry does not check if food is safe to eat. Always look at, '
-        'smell and read the label of a product before eating it.'
+        'smell and read the label of a product before eating it.',
   ),
   (
     'Product information',
     'When you use Look up, the product name comes from Open Food Facts, a '
         'free, community-made database (Open Database License). Names may be '
-        'missing or wrong; you can always edit them.'
+        'missing or wrong; you can always edit them.',
   ),
   (
     'Your responsibility',
     'You are responsible for the information you enter. Do not enter '
-        'personal or sensitive data in the item fields.'
+        'personal or sensitive data in the item fields.',
   ),
   (
     'No warranty',
     'The app is provided "as is", without any warranty. The developer is not '
-        'liable for food waste, illness or any loss resulting from its use.'
+        'liable for food waste, illness or any loss resulting from its use.',
   ),
   (
     'Changes',
     'These terms may change in a new version of the app. The date at the top '
-        'shows when they were last updated.'
+        'shows when they were last updated.',
   ),
 ];
 
@@ -69,37 +72,37 @@ const privacySections = [
   (
     'Summary',
     'PocketPantry has no account, no ads and no analytics. Your pantry stays '
-        'on your phone.'
+        'on your phone.',
   ),
   (
     'Data stored on your phone',
     'The items you add (name, expiry date, price and optional barcode) are '
         'saved only in the app\'s local storage on your device. They are '
-        'never uploaded to a server owned by the developer.'
+        'never uploaded to a server owned by the developer.',
   ),
   (
     'Data sent over the internet',
     'Only when you press Look up, the barcode you typed is sent to Open Food '
         'Facts (world.openfoodfacts.org) to get the product name. No other '
-        'information is sent. Open Food Facts has its own privacy policy.'
+        'information is sent. Open Food Facts has its own privacy policy.',
   ),
   (
     'Permissions',
-    'The app only uses the Internet permission, for the barcode lookup.'
+    'The app only uses the Internet permission, for the barcode lookup.',
   ),
   (
     'Deleting your data',
     'Delete an item from its detail screen, or uninstall the app to remove '
-        'all data at once.'
+        'all data at once.',
   ),
   (
     'Children',
     'The app does not knowingly collect any personal data from anyone, '
-        'including children.'
+        'including children.',
   ),
   (
     'Contact',
     'Questions can be sent through the project\'s GitHub repository: '
-        'github.com/karenelir/GIN528-PocketPantry'
+        'github.com/karenelir/GIN528-PocketPantry',
   ),
 ];

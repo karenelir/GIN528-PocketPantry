@@ -11,8 +11,11 @@ import 'form_screen.dart';
 class DetailScreen extends StatelessWidget {
   final PantryController controller;
   final String itemId;
-  const DetailScreen(
-      {super.key, required this.controller, required this.itemId});
+  const DetailScreen({
+    super.key,
+    required this.controller,
+    required this.itemId,
+  });
 
   Future<void> _edit(BuildContext context, PantryItem item) async {
     final updated = await Navigator.push<PantryItem>(
@@ -49,11 +52,15 @@ class DetailScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
     // Undo lets the user recover from a slip (lecture 2: "provide undo").
-    messenger.showSnackBar(SnackBar(
-      content: Text('${item.name} deleted'),
-      action: SnackBarAction(
-          label: 'Undo', onPressed: () => controller.add(item)),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${item.name} deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => controller.add(item),
+        ),
+      ),
+    );
   }
 
   @override
@@ -87,9 +94,13 @@ class DetailScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(item.name,
-                              style: const TextStyle(
-                                  fontSize: 22, fontWeight: FontWeight.w700)),
+                          Text(
+                            item.name,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             days < 0
@@ -110,12 +121,18 @@ class DetailScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     _row(Icons.fastfood_outlined, 'Name', item.name),
-                    _row(Icons.event, 'Expiry date',
-                        DateFormat('EEE d MMM yyyy').format(item.expiry)),
+                    _row(
+                      Icons.event,
+                      'Expiry date',
+                      DateFormat('EEE d MMM yyyy').format(item.expiry),
+                    ),
                     _row(Icons.hourglass_bottom, 'Days left', daysText(days)),
                     _row(Icons.flag_outlined, 'Status', statusLabel(status)),
-                    _row(Icons.payments_outlined, 'Price',
-                        formatPrice(item.price)),
+                    _row(
+                      Icons.payments_outlined,
+                      'Price',
+                      formatPrice(item.price),
+                    ),
                     _row(Icons.qr_code, 'Barcode', item.barcode ?? '—'),
                   ],
                 ),
@@ -147,7 +164,8 @@ class DetailScreen extends StatelessWidget {
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Edit'),
                       style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52)),
+                        minimumSize: const Size.fromHeight(52),
+                      ),
                     ),
                   ),
                 ],
@@ -160,9 +178,11 @@ class DetailScreen extends StatelessWidget {
   }
 
   Widget _row(IconData icon, String label, String value) => ListTile(
-        leading: Icon(icon),
-        title: Text(label, style: TextStyle(color: Colors.grey.shade700)),
-        trailing: Text(value,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-      );
+    leading: Icon(icon),
+    title: Text(label, style: TextStyle(color: Colors.grey.shade700)),
+    trailing: Text(
+      value,
+      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+    ),
+  );
 }

@@ -19,8 +19,11 @@ String? validateName(String? value) {
 
 /// [isAdding] is true on the Add screen: there the date cannot be in the past.
 /// On the Edit screen an item that already expired can keep its date.
-String? validateExpiry(DateTime? value, DateTime today,
-    {required bool isAdding}) {
+String? validateExpiry(
+  DateTime? value,
+  DateTime today, {
+  required bool isAdding,
+}) {
   if (value == null) return 'Choose an expiry date';
   if (isAdding && daysLeft(value, today) < 0) {
     return 'Expiry date cannot be in the past';

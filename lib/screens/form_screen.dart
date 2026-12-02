@@ -4,13 +4,16 @@ import 'package:intl/intl.dart';
 
 import '../models/pantry_item.dart';
 import '../rules.dart';
+import '../services/barcode_service.dart';
 import '../validators.dart';
 
 /// Add / Edit screen. When [existing] is null we are adding a new item.
 /// When the form is valid it closes and returns the saved PantryItem.
 class FormScreen extends StatefulWidget {
   final PantryItem? existing;
-  const FormScreen({super.key, this.existing});
+  final BarcodeService barcodeService;
+  FormScreen({super.key, this.existing, BarcodeService? barcodeService})
+    : barcodeService = barcodeService ?? BarcodeService();
 
   @override
   State<FormScreen> createState() => _FormScreenState();
@@ -23,6 +26,9 @@ class _FormScreenState extends State<FormScreen> {
   late final TextEditingController _barcode;
   DateTime? _expiry;
   bool _dirty = false; // true after the user changes something
+  bool _lookingUp = false; // true while waiting for Open Food Facts
+  String? _lookupMessage; // result text shown under the barcode field
+  bool _lookupOk = false; // green message when true, red when false
 
   bool get _isAdding => widget.existing == null;
 
@@ -32,7 +38,8 @@ class _FormScreenState extends State<FormScreen> {
     final item = widget.existing;
     _name = TextEditingController(text: item?.name ?? '');
     _price = TextEditingController(
-        text: item == null ? '' : item.price.toStringAsFixed(2));
+      text: item == null ? '' : item.price.toStringAsFixed(2),
+    );
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
   }
@@ -68,13 +75,56 @@ class _FormScreenState extends State<FormScreen> {
     }
   }
 
+  /// Barcode lookup: shows a spinner, then fills the name or shows an error.
+  Future<void> _lookup() async {
+    FocusScope.of(context).unfocus(); // hide the keyboard
+    final barcode = _barcode.text.trim();
+    final error = barcode.isEmpty
+        ? 'Enter a barcode first'
+        : validateBarcode(barcode);
+    if (error != null) {
+      setState(() {
+        _lookupMessage = error;
+        _lookupOk = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _lookingUp = true;
+      _lookupMessage = null;
+    });
+    final result = await widget.barcodeService.lookup(barcode);
+    if (!mounted) return; // the user left the screen while waiting
+
+    setState(() {
+      _lookingUp = false;
+      switch (result.status) {
+        case LookupStatus.found:
+          _name.text = result.productName!.length > maxNameLength
+              ? result.productName!.substring(0, maxNameLength)
+              : result.productName!;
+          _lookupMessage = 'Found: ${_name.text}';
+          _lookupOk = true;
+          _dirty = true;
+        case LookupStatus.notFound:
+          _lookupMessage = 'Product not found';
+          _lookupOk = false;
+        case LookupStatus.noConnection:
+          _lookupMessage = 'No connection, try again';
+          _lookupOk = false;
+      }
+    });
+  }
+
   void _save() {
     // validate() runs every validator and shows each error next to its field.
     // Nothing is saved while one of them fails.
     if (!_formKey.currentState!.validate()) return;
     final barcode = _barcode.text.trim();
     final item = PantryItem(
-      id: widget.existing?.id ??
+      id:
+          widget.existing?.id ??
           DateTime.now().microsecondsSinceEpoch.toString(),
       name: _name.text.trim(),
       expiry: _expiry!,
@@ -94,11 +144,13 @@ class _FormScreenState extends State<FormScreen> {
         content: const Text('What you typed will not be saved.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep editing')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Discard')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
         ],
       ),
     );
@@ -130,17 +182,68 @@ class _FormScreenState extends State<FormScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               _sectionTitle('Barcode (optional)'),
-              TextFormField(
-                controller: _barcode,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                validator: validateBarcode,
-                decoration: const InputDecoration(
-                  labelText: 'Barcode',
-                  hintText: 'e.g. 3017624010701',
-                  prefixIcon: Icon(Icons.qr_code),
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _barcode,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      validator: validateBarcode,
+                      decoration: const InputDecoration(
+                        labelText: 'Barcode',
+                        hintText: 'e.g. 3017624010701',
+                        prefixIcon: Icon(Icons.qr_code),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: 56,
+                    child: FilledButton.tonal(
+                      // null disables the button while waiting, so the user
+                      // cannot send the same request twice.
+                      onPressed: _lookingUp ? null : _lookup,
+                      child: _lookingUp
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text('Look up'),
+                    ),
+                  ),
+                ],
               ),
+              if (_lookupMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _lookupOk ? Icons.check_circle : Icons.info_outline,
+                        size: 18,
+                        color: _lookupOk
+                            ? Colors.green.shade700
+                            : Colors.red.shade700,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _lookupMessage!,
+                          style: TextStyle(
+                            color: _lookupOk
+                                ? Colors.green.shade700
+                                : Colors.red.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 20),
               _sectionTitle('Details'),
               TextFormField(
@@ -159,8 +262,8 @@ class _FormScreenState extends State<FormScreen> {
               // recall, and no invalid date format is possible.
               FormField<DateTime>(
                 initialValue: _expiry,
-                validator: (v) => validateExpiry(v, DateTime.now(),
-                    isAdding: _isAdding),
+                validator: (v) =>
+                    validateExpiry(v, DateTime.now(), isAdding: _isAdding),
                 builder: (field) => InkWell(
                   borderRadius: BorderRadius.circular(12),
                   onTap: () => _pickDate(field),
@@ -178,8 +281,9 @@ class _FormScreenState extends State<FormScreen> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _price,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 ],
@@ -192,8 +296,7 @@ class _FormScreenState extends State<FormScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('* required',
-                  style: TextStyle(color: Colors.grey.shade600)),
+              Text('* required', style: TextStyle(color: Colors.grey.shade600)),
             ],
           ),
         ),
@@ -205,7 +308,8 @@ class _FormScreenState extends State<FormScreen> {
               icon: const Icon(Icons.check),
               label: Text(_isAdding ? 'Save item' : 'Save changes'),
               style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52)),
+                minimumSize: const Size.fromHeight(52),
+              ),
             ),
           ),
         ),
@@ -214,10 +318,12 @@ class _FormScreenState extends State<FormScreen> {
   }
 
   Widget _sectionTitle(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+    ),
+  );
 }
 
 /// Today at midnight in local time (what the date picker works with).

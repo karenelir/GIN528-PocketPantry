@@ -65,8 +65,10 @@ String formatPrice(double price) => '${price.toStringAsFixed(2)} $currency';
 List<PantryItem> sortItems(List<PantryItem> items, DateTime today) {
   final sorted = List<PantryItem>.from(items);
   sorted.sort((a, b) {
-    final byDays =
-        daysLeft(a.expiry, today).compareTo(daysLeft(b.expiry, today));
+    final byDays = daysLeft(
+      a.expiry,
+      today,
+    ).compareTo(daysLeft(b.expiry, today));
     if (byDays != 0) return byDays;
     return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   });

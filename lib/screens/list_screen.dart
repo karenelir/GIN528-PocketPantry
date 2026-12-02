@@ -16,7 +16,7 @@ class ListScreen extends StatelessWidget {
   Future<void> _openAdd(BuildContext context) async {
     final item = await Navigator.push<PantryItem>(
       context,
-      MaterialPageRoute(builder: (_) => const FormScreen()),
+      MaterialPageRoute(builder: (_) => FormScreen()),
     );
     if (item == null || !context.mounted) return;
     controller.add(item);
@@ -57,7 +57,9 @@ class ListScreen extends StatelessWidget {
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'terms', child: Text('Terms of Use')),
                   PopupMenuItem(
-                      value: 'privacy', child: Text('Privacy Policy')),
+                    value: 'privacy',
+                    child: Text('Privacy Policy'),
+                  ),
                 ],
               ),
             ],
@@ -103,7 +105,9 @@ class _Summary extends StatelessWidget {
       child: Row(
         children: [
           for (final s in ItemStatus.values) ...[
-            Expanded(child: _SummaryCard(status: s, count: countOf(s))),
+            Expanded(
+              child: _SummaryCard(status: s, count: countOf(s)),
+            ),
             if (s != ItemStatus.ok) const SizedBox(width: 8),
           ],
         ],
@@ -130,9 +134,14 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Icon(statusIcon(status), color: color),
           const SizedBox(height: 4),
-          Text('$count',
-              style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w700, color: color)),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
           Text(statusLabel(status), style: TextStyle(color: color)),
         ],
       ),
@@ -145,8 +154,11 @@ class _ItemTile extends StatelessWidget {
   final PantryItem item;
   final DateTime today;
   final VoidCallback onTap;
-  const _ItemTile(
-      {required this.item, required this.today, required this.onTap});
+  const _ItemTile({
+    required this.item,
+    required this.today,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +173,12 @@ class _ItemTile extends StatelessWidget {
           backgroundColor: color.withValues(alpha: 0.12),
           child: Icon(statusIcon(status), color: color),
         ),
-        title: Text(item.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(
+          item.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text('${daysText(days)} · ${formatPrice(item.price)}'),
         trailing: StatusBadge(status),
       ),
@@ -187,8 +201,10 @@ class _EmptyState extends StatelessWidget {
           children: [
             Icon(Icons.kitchen_outlined, size: 72, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            const Text('Your pantry is empty',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+            const Text(
+              'Your pantry is empty',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             Text(
               'Add the food you buy and PocketPantry will tell you what to use first.',
