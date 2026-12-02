@@ -6,7 +6,6 @@ class PantryItem {
   final double price; // Rule C: my extra field is Price (>= 0)
   final String currency; // "USD" (default), "LBP" or "EUR"
   final String? barcode; // optional, typed or scanned
-  final String? imageUrl; // optional product photo from Open Food Facts
 
   const PantryItem({
     required this.id,
@@ -15,7 +14,6 @@ class PantryItem {
     required this.price,
     this.currency = 'USD',
     this.barcode,
-    this.imageUrl,
   });
 
   /// Converts the item to a Map so it can be stored as JSON.
@@ -30,7 +28,6 @@ class PantryItem {
     'price': price,
     'currency': currency,
     'barcode': barcode,
-    'imageUrl': imageUrl,
   };
 
   /// Builds an item back from the stored JSON Map.
@@ -42,6 +39,5 @@ class PantryItem {
     // Items saved before currencies existed were in USD.
     currency: json['currency'] as String? ?? 'USD',
     barcode: json['barcode'] as String?,
-    imageUrl: json['imageUrl'] as String?,
   );
 }

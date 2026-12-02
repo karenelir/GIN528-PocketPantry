@@ -3,42 +3,16 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// The product photo (from Open Food Facts) in a rounded square. Without a
-/// photo, or while offline, the first letter of the name is shown instead,
-/// e.g. [ M ] for "Milk".
+/// Rounded square with the first letter of the product name, e.g. [ M ]
+/// for "Milk". It gives every row a recognisable picture without asking the
+/// user for anything extra.
 class ProductAvatar extends StatelessWidget {
   final String name;
-  final String? imageUrl;
   final double size;
-  const ProductAvatar({
-    super.key,
-    required this.name,
-    this.imageUrl,
-    this.size = 52,
-  });
+  const ProductAvatar({super.key, required this.name, this.size = 52});
 
   @override
   Widget build(BuildContext context) {
-    final url = imageUrl;
-    if (url == null) return _letter();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * 0.32),
-      child: Container(
-        width: size,
-        height: size,
-        color: Colors.white,
-        child: Image.network(
-          url,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => _letter(),
-          loadingBuilder: (_, child, progress) =>
-              progress == null ? child : _letter(),
-        ),
-      ),
-    );
-  }
-
-  Widget _letter() {
     final letter = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
       width: size,

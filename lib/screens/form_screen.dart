@@ -48,7 +48,6 @@ class _FormScreenState extends State<FormScreen> {
   late final TextEditingController _barcode;
   DateTime? _expiry;
   String _currency = defaultCurrency; // chosen in the drop-down
-  String? _imageUrl; // product photo, filled by a successful lookup
   bool _dirty = false; // true after the user changes something
   bool _lookingUp = false; // true while waiting for Open Food Facts
   String? _lookupMessage; // result text shown under the barcode field
@@ -69,7 +68,6 @@ class _FormScreenState extends State<FormScreen> {
     _price.addListener(() => setState(() {}));
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
-    _imageUrl = item?.imageUrl;
     // Redraw the barcode preview while the user types.
     _barcode.addListener(() => setState(() {}));
   }
@@ -145,8 +143,6 @@ class _FormScreenState extends State<FormScreen> {
               ? result.productName!.substring(0, maxNameLength)
               : result.productName!;
           _lookupMessage = 'Found: ${_name.text}';
-          // Keep the old photo if Open Food Facts has none for this product.
-          _imageUrl = result.imageUrl ?? _imageUrl;
           _lookupOk = true;
           _dirty = true;
         case LookupStatus.notFound:
@@ -187,7 +183,6 @@ class _FormScreenState extends State<FormScreen> {
       price: parsePrice(_price.text, _currency)!,
       currency: _currency,
       barcode: barcode.isEmpty ? null : barcode,
-      imageUrl: _imageUrl,
     );
     Navigator.pop(context, item);
   }
@@ -248,8 +243,6 @@ class _FormScreenState extends State<FormScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionLabel('Photo (optional)'),
-                SoftCard(child: _photoSection()),
                 const SectionLabel('Barcode (optional)'),
                 SoftCard(child: _barcodeSection()),
                 const SectionLabel('Product'),
@@ -374,64 +367,6 @@ class _FormScreenState extends State<FormScreen> {
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  /// The product photo comes from Open Food Facts when a barcode is found.
-  Widget _photoSection() {
-    final url = _imageUrl;
-    if (url == null) {
-      // Empty photo area; it fills in when a barcode is found.
-      return Container(
-        height: 120,
-        decoration: BoxDecoration(
-          color: brandGreenLight.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(Icons.image_outlined, color: brandGreen, size: 40),
-      );
-    }
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            height: 180,
-            width: double.infinity,
-            color: Colors.white,
-            child: Image.network(
-              url,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const Center(
-                child: Text(
-                  'Photo not available offline',
-                  style: TextStyle(color: muted),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            const Expanded(
-              child: Text(
-                'Photo: Open Food Facts',
-                style: TextStyle(color: muted, fontSize: 13),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => setState(() {
-                _imageUrl = null;
-                _dirty = true;
-              }),
-              style: TextButton.styleFrom(foregroundColor: dangerRed),
-              icon: const Icon(Icons.close_rounded, size: 18),
-              label: const Text('Remove photo'),
-            ),
-          ],
         ),
       ],
     );

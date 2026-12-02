@@ -327,11 +327,7 @@ class _ItemCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                ProductAvatar(
-                  name: item.name,
-                  imageUrl: item.imageUrl,
-                  size: 54,
-                ),
+                ProductAvatar(name: item.name, size: 54),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

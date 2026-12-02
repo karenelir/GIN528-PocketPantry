@@ -10,7 +10,7 @@ void main() {
     Uri? called;
     final service = BarcodeService(
       client: MockClient((request) async {
-        called ??= request.url; // the first request is the exam one
+        called = request.url;
         return http.Response(
           '{"status":1,"product":{"product_name":"Nutella"}}',
           200,
@@ -58,47 +58,5 @@ void main() {
       (await service.lookup('12345678')).status,
       LookupStatus.noConnection,
     );
-  });
-
-  test('the photo comes from a second request', () async {
-    final urls = <String>[];
-    final service = BarcodeService(
-      client: MockClient((request) async {
-        urls.add(request.url.toString());
-        return request.url.query.contains('image_front_url')
-            ? http.Response(
-                '{"product":{"image_front_url":"https://images.example/n.jpg"}}',
-                200,
-              )
-            : http.Response(
-                '{"status":1,"product":{"product_name":"Nutella"}}',
-                200,
-              );
-      }),
-    );
-    final result = await service.lookup('3017624010701');
-    expect(urls, [
-      'https://world.openfoodfacts.org/api/v2/product/3017624010701.json?fields=product_name',
-      'https://world.openfoodfacts.org/api/v2/product/3017624010701.json?fields=image_front_url',
-    ]);
-    expect(result.imageUrl, 'https://images.example/n.jpg');
-  });
-
-  test('no photo does not stop the name from being found', () async {
-    var calls = 0;
-    final service = BarcodeService(
-      client: MockClient((request) async {
-        calls++;
-        if (calls == 2) throw http.ClientException('offline');
-        return http.Response(
-          '{"status":1,"product":{"product_name":"Nutella"}}',
-          200,
-        );
-      }),
-    );
-    final result = await service.lookup('3017624010701');
-    expect(result.status, LookupStatus.found);
-    expect(result.productName, 'Nutella');
-    expect(result.imageUrl, isNull);
   });
 }

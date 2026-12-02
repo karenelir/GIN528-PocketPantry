@@ -47,11 +47,9 @@ const termsSections = [
   ),
   (
     'Product information',
-    'When you scan or look up a barcode, the product name and photo come '
-        'from Open Food Facts, a free, community-made database (Open Database '
-        'License; photos under Creative Commons BY-SA). Names and photos may '
-        'be missing or wrong; you can always edit the name or remove the '
-        'photo.',
+    'When you scan or look up a barcode, the product name comes from Open '
+        'Food Facts, a free, community-made database (Open Database License). '
+        'Names may be missing or wrong; you can always edit them.',
   ),
   (
     'Your responsibility',
@@ -78,24 +76,23 @@ const privacySections = [
   ),
   (
     'Data stored on your phone',
-    'The items you add (name, expiry date, price, currency, optional barcode '
-        'and the web address of the product photo) are '
+    'The items you add (name, expiry date, price, currency and optional '
+        'barcode) are '
         'saved only in the app\'s local storage on your device. They are '
         'never uploaded to a server owned by the developer.',
   ),
   (
     'Data sent over the internet',
     'Only when you scan or look up a barcode, that barcode is sent to Open '
-        'Food Facts (world.openfoodfacts.org) to get the product name and '
-        'photo. Product photos are then loaded from Open Food Facts when they '
-        'are shown. When the app starts it also downloads the latest exchange '
+        'Food Facts (world.openfoodfacts.org) to get the product name. When '
+        'the app starts it also downloads the latest exchange '
         'rates from ExchangeRate-API (open.er-api.com); this request contains '
         'no information about you or your items. No other information is '
         'sent. These services have their own privacy policies.',
   ),
   (
     'Permissions',
-    'Internet: for the barcode lookup, product photos and exchange rates. Camera: only '
+    'Internet: for the barcode lookup and exchange rates. Camera: only '
         'while the Scan barcode screen is open, to read the barcode. The '
         'camera image is analysed on your phone and is never saved or sent. '
         'If you refuse the camera, you can still type barcodes.',
