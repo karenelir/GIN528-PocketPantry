@@ -36,7 +36,7 @@ All three rules live in one file, [`lib/rules.dart`](lib/rules.dart). The app an
 - Material 3 widgets (forms with validators, date picker, dialogs, snack bars) cover every screen the exam asks for.
 - It is the framework we used in the course labs.
 
-Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date formatting), `barcode_widget` (draws the barcode image).
+Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date formatting).
 
 ---
 
@@ -48,30 +48,27 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 | List with count in the title, sort by expiry date, empty state, summary counters | `lib/screens/list_screen.dart` |
 | Add / Edit form with validation next to each field | `lib/screens/form_screen.dart`, `lib/validators.dart` |
 | Barcode lookup with progress indicator, *Product not found* and *No connection, try again* | `lib/services/barcode_service.dart` |
-| Detail screen with Edit, and Delete behind a *Delete <name>?* dialog | `lib/screens/detail_screen.dart` |
+| Detail screen with Edit, and Delete behind a `Delete <name>?` dialog | `lib/screens/detail_screen.dart` |
 | Persistence after closing the app (`shared_preferences`, JSON) | `lib/services/storage.dart` |
 | Terms of Use and Privacy Policy (accepted on first launch, always available in the ⋮ menu) | `lib/screens/legal_screen.dart`, `lib/screens/welcome_screen.dart` |
-| *Extra:* search by name | `lib/screens/list_screen.dart` |
-| *Extra:* barcode drawn as an image on the form and detail screen | `lib/widgets/product_image.dart` |
 
 ### Design choices
 
-**Course design rules (Lecture 2: Design of Everyday Things, preventing errors)**
-- **Status is not shown by colour alone.** Each status has a colour, an icon and a word, so it is clear to colour-blind users and avoids perceptual errors.
+**Preventing errors**
+- **Status is not shown by colour alone.** Each status has a colour, an icon and a word, so it is clear to colour-blind users.
 - **Recognition over recall, less typing.** The expiry date comes from a date picker, so no date can be mistyped. On Add, past days are disabled. The barcode lookup fills in the name. The price field only accepts digits and a decimal separator.
 - **Errors next to the field, with a clear message.** For example *Name is required*, *Expiry date cannot be in the past* or *Price cannot be negative*. Nothing is saved until every field is valid.
-- **Reasonableness check.** A price above 10,000 USD is rejected, the course's "Did you really mean to order 5000?" example.
-- **Destructive actions need confirmation and can be undone.** Delete asks *Delete <name>?*. After deleting, a snack bar offers **Undo**. Delete (red, outlined) sits apart from Edit (filled), so a slip is less likely to hit the wrong one.
+- **Reasonableness check.** A price above 10,000 USD is rejected as a likely typing mistake.
+- **Destructive actions need confirmation and can be undone.** Delete asks `Delete <name>?`. After deleting, a snack bar offers **Undo**. Delete (red, outlined) sits apart from Edit (filled), so a slip is less likely to hit the wrong one.
 - **Cancel and feedback.** Leaving a form with unsaved changes asks *Discard changes?*. A lookup shows a spinner and disables its button, and each result is shown under the barcode field.
 
-**Lecture 3: product discovery**
-- Primary user: a student living alone. Core journey: *add food → see what expires soon → use it → remove it*. Every screen serves this journey. Notifications and recipes are "Won't now".
+**Focus on the user**
+- Primary user: a student living alone. Core journey: *add food → see what expires soon → use it → remove it*. Every screen serves this journey; notifications and recipes are left for later.
 
 **Similar apps (Pantry Check, Pantry by TFaces, PantrySmart, Pantry Inventory, Expirely)**
-- **Search bar.** Pantry Check and Pantry (TFaces) put a search bar above the list. PocketPantry does the same, with Expired / Soon / OK counters under it.
 - **A picture on every row.** Pantry apps show an icon or thumbnail for each product. Here each product gets a letter avatar (e.g. **M** for Milk), so no extra input is needed.
-- **Barcode + Open Food Facts.** Pantry Inventory and PantrySmart fill in products from Open Food Facts. The barcode is also drawn as a scannable image on the detail screen.
-- **Colour-coded status** with the most urgent item first, and a summary of Expired / Soon / OK counts.
+- **Barcode + Open Food Facts.** Pantry Inventory and PantrySmart fill in products from Open Food Facts; PocketPantry does the same with Look up.
+- **Colour-coded status** with the most urgent item first, and a summary of Expired / Soon / OK counts above the list.
 - **No-login, swipeable onboarding** (as in Expirely): three short pages with *Skip*, and the Terms of Use and Privacy Policy accepted on the last one.
 - **Privacy first:** no account, and items stay on the phone.
 
@@ -129,7 +126,7 @@ flutter test
 |---|---|
 | ![Found](docs/screenshots/05_lookup_found.png) | ![Not found](docs/screenshots/05b_lookup_not_found.png) |
 
-| Detail (with barcode image) | Delete dialog | Edit |
+| Detail | Delete dialog | Edit |
 |---|---|---|
 | ![Detail](docs/screenshots/06_detail.png) | ![Delete](docs/screenshots/07_delete_dialog.png) | ![Edit](docs/screenshots/08_edit.png) |
 

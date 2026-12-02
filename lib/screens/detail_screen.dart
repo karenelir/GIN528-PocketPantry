@@ -31,7 +31,7 @@ class DetailScreen extends StatelessWidget {
         .showSnackBar(const SnackBar(content: Text('Changes saved')));
   }
 
-  /// Destructive action -> confirmation dialog (lecture 2). Only the Delete
+  /// Destructive action -> confirmation dialog. Only the Delete
   /// button removes the item; Cancel or tapping outside does nothing.
   Future<void> _delete(BuildContext context, PantryItem item) async {
     final confirmed = await showDialog<bool>(
@@ -90,7 +90,7 @@ class DetailScreen extends StatelessWidget {
     if (!context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context); // back to the list
-    // Undo lets the user recover from a slip (lecture 2: "provide undo").
+    // Undo lets the user recover from a slip .
     messenger.showSnackBar(
       SnackBar(
         content: Text('${item.name} deleted'),
@@ -189,14 +189,6 @@ class DetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              // The barcode drawn as an image, so it can be scanned again.
-              if (item.barcode != null) ...[
-                const SectionLabel('Barcode'),
-                SoftCard(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-                  child: Center(child: BarcodeView(item.barcode!, height: 70)),
-                ),
-              ],
               const SectionLabel('Information'),
               SoftCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -232,7 +224,7 @@ class DetailScreen extends StatelessWidget {
               child: Row(
                 children: [
                   // Delete is away from Edit and styled differently, so the
-                  // two actions are not confused (lecture 2: motor errors).
+                  // two actions are not confused.
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _delete(context, item),

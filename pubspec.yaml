@@ -37,7 +37,6 @@ dependencies:
   shared_preferences: ^2.5.6
   http: ^1.6.0
   intl: ^0.20.3
-  barcode_widget: ^2.0.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -5,12 +5,10 @@ import 'rules.dart';
 // ---------------------------------------------------------------------------
 // Colours: light grey-white background, navy brand colour, white rounded
 // cards. Each status has a colour AND an icon AND a word, so it is never
-// shown by colour alone (lecture 2: "use good coding techniques (color,
-// style)", and colour-blind users).
+// shown by colour alone (clear for colour-blind users).
 // ---------------------------------------------------------------------------
-const Color pageBackground = Color(
-  0xFFF6F8FB,
-); // page background (light grey-white)
+// Page background (light grey-white).
+const Color pageBackground = Color(0xFFF6F8FB);
 const Color brand = Color(0xFF1E3A5F); // primary (navy)
 const Color brandLight = Color(0xFFE3EBF5); // soft pale-blue surfaces
 const Color ink = Color(0xFF18212B); // main text

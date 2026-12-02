@@ -7,7 +7,6 @@ import '../rules.dart';
 import '../services/barcode_service.dart';
 import '../theme.dart';
 import '../validators.dart';
-import '../widgets/product_image.dart';
 
 /// Add / Edit screen (the same screen is reused for both).
 /// When [existing] is null we are adding a new item; otherwise the fields are
@@ -46,8 +45,6 @@ class _FormScreenState extends State<FormScreen> {
     );
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
-    // Redraw the barcode preview while the user types.
-    _barcode.addListener(() => setState(() {}));
   }
 
   @override
@@ -343,13 +340,6 @@ class _FormScreenState extends State<FormScreen> {
                 ),
               ],
             ),
-          ),
-        // Preview of the barcode image once the number looks valid.
-        if (validateBarcode(_barcode.text) == null &&
-            _barcode.text.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Center(child: BarcodeView(_barcode.text.trim(), height: 60)),
           ),
       ],
     );

@@ -4,8 +4,8 @@
 
 import 'rules.dart';
 
-/// Highest price accepted: a "reasonableness check" (lecture 2, error
-/// recovery: "Did you really mean to order 5000?").
+/// Highest price accepted: a "reasonableness check" against typing mistakes
+/// (e.g. 3500 instead of 3.50).
 const double maxPrice = 10000;
 
 String? validateName(String? value) {

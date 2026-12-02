@@ -9,7 +9,7 @@ import 'detail_screen.dart';
 import 'form_screen.dart';
 import 'legal_screen.dart';
 
-/// Home screen (inventory): title with the number of items, search bar,
+/// Home screen (inventory): title with the number of items,
 /// status overview and the sorted product list.
 class ListScreen extends StatefulWidget {
   final PantryController controller;
@@ -20,8 +20,6 @@ class ListScreen extends StatefulWidget {
 }
 
 class _ListScreenState extends State<ListScreen> {
-  String _query = ''; // text typed in the search bar
-
   PantryController get controller => widget.controller;
 
   Future<void> _openAdd() async {
@@ -58,11 +56,8 @@ class _ListScreenState extends State<ListScreen> {
       listenable: controller,
       builder: (context, _) {
         final today = DateTime.now();
-        // Rule B order. The search only hides rows; it never changes the order.
+        // Rule B order.
         final all = controller.sortedItems(today);
-        final shown = all
-            .where((i) => i.name.toLowerCase().contains(_query.toLowerCase()))
-            .toList();
         final needAttention = all
             .where((i) => daysLeft(i.expiry, today) <= soonThresholdDays)
             .length;
@@ -80,20 +75,9 @@ class _ListScreenState extends State<ListScreen> {
                     child: _EmptyState(onAdd: _openAdd),
                   )
                 else ...[
-                  _searchBar(),
                   _overview(all, today),
-                  _listHeader(shown.length),
-                  if (shown.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(
-                        child: Text(
-                          'No items match your search',
-                          style: TextStyle(color: muted),
-                        ),
-                      ),
-                    ),
-                  for (final item in shown)
+                  _listHeader(),
+                  for (final item in all)
                     _ItemCard(
                       item: item,
                       today: today,
@@ -167,28 +151,6 @@ class _ListScreenState extends State<ListScreen> {
     );
   }
 
-  Widget _searchBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: TextField(
-        onChanged: (v) => setState(() => _query = v.trim()),
-        decoration: InputDecoration(
-          hintText: 'Search your pantry',
-          prefixIcon: const Icon(Icons.search_rounded, color: muted),
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
-            borderSide: const BorderSide(color: line),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
-            borderSide: const BorderSide(color: line),
-          ),
-        ),
-      ),
-    );
-  }
-
   /// Three tiles with the number of Expired / Soon / OK items.
   Widget _overview(List<PantryItem> items, DateTime today) {
     int countOf(ItemStatus s) =>
@@ -208,15 +170,14 @@ class _ListScreenState extends State<ListScreen> {
     );
   }
 
-  Widget _listHeader(int shown) {
-    final filtered = _query.isNotEmpty;
+  Widget _listHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 12, 6),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              filtered ? 'Results ($shown)' : 'All items',
+              'All items',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
