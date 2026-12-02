@@ -341,49 +341,21 @@ class _FormScreenState extends State<FormScreen> {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 8, left: 4),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.currency_exchange_rounded,
-                size: 14,
-                color: muted,
+        // For LBP / EUR, the price in USD under the field: "≈ 1.00 USD".
+        if (showUsd)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
+            child: Text(
+              '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: brandGreen,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  showUsd
-                      ? '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}'
-                      : _ratesText(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: showUsd ? brandGreen : muted,
-                    fontWeight: showUsd ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
       ],
     );
-  }
-
-  /// "1 USD = 89,500 LBP = 0.92 EUR · 2 Dec" (date of the live rates).
-  String _ratesText() {
-    final others = [
-      for (final c in currencies)
-        if (c.code != defaultCurrency)
-          formatPrice(exchangeRates.perUsd(c.code), c.code),
-    ].join(' = ');
-    final updated = exchangeRates.updated;
-    final when = updated == null
-        ? 'offline rates'
-        : DateFormat('d MMM').format(updated.toLocal());
-    return '1 USD = $others · $when';
   }
 
   Widget _barcodeSection() {
