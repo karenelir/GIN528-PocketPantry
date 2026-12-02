@@ -22,7 +22,7 @@ Future<void> loadIconFont() async {
 const _gradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF5A9E73), brandGreen],
+  colors: [Color(0xFF2E5A8A), brand],
 );
 
 /// White basket with a yellow leaf badge, on a 1024 x 1024 canvas.
@@ -52,7 +52,7 @@ Widget _mark(double scale) => Center(
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 18 * scale),
             ),
-            child: Icon(Icons.eco, color: brandGreen, size: 120 * scale),
+            child: Icon(Icons.eco, color: brand, size: 120 * scale),
           ),
         ),
       ],

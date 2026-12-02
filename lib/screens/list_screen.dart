@@ -107,8 +107,8 @@ class _ListScreenState extends State<ListScreen> {
             onPressed: _openAdd,
             tooltip: 'Add item',
             elevation: 3,
-            backgroundColor: const Color(0xFFD3E8D9),
-            foregroundColor: brandGreen,
+            backgroundColor: const Color(0xFFD6E2F0),
+            foregroundColor: brand,
             child: const Icon(Icons.add_rounded, size: 32),
           ),
         );
@@ -418,13 +418,13 @@ class _EmptyState extends StatelessWidget {
                   width: 130,
                   height: 130,
                   decoration: const BoxDecoration(
-                    color: brandGreenLight,
+                    color: brandLight,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.shopping_basket_outlined,
                     size: 58,
-                    color: brandGreen,
+                    color: brand,
                   ),
                 ),
                 // Small food icons around the basket (decoration only).

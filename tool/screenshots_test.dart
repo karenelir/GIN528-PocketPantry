@@ -1,4 +1,4 @@
-﻿// Renders every screen to docs/screenshots/*.png at phone size (1080x2340).
+// Renders every screen to docs/screenshots/*.png at phone size (1080x2340).
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 // Run: flutter test tool/screenshots_test.dart --update-goldens
 import 'dart:io';
@@ -145,7 +145,10 @@ void main() {
     await t.enterText(find.widgetWithText(TextFormField, 'Price *'), '-2');
     await t.tap(find.text('Save product'));
     await t.pumpAndSettle();
-    await t.drag(find.byType(SingleChildScrollView).first, const Offset(0, -900));
+    await t.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -900),
+    );
     await snap(t, '04_form_errors');
   });
 

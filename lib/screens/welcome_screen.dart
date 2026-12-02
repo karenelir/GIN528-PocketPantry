@@ -116,7 +116,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     width: i == _page ? 24 : 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: i == _page ? brandGreen : line,
+                      color: i == _page ? brand : line,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -175,10 +175,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     child: Text(
       text,
       style: const TextStyle(
-        color: brandGreen,
+        color: brand,
         fontWeight: FontWeight.w700,
         decoration: TextDecoration.underline,
-        decorationColor: brandGreen,
+        decorationColor: brand,
       ),
     ),
   );
@@ -222,7 +222,7 @@ class _PageView extends StatelessWidget {
   }
 }
 
-/// A big soft-green circle with the page icon in the middle and three
+/// A big soft-blue circle with the page icon in the middle and three
 /// small food icons around it.
 class _Illustration extends StatelessWidget {
   final _Page page;
@@ -241,7 +241,7 @@ class _Illustration extends StatelessWidget {
             width: size,
             height: size,
             decoration: const BoxDecoration(
-              color: brandGreenLight,
+              color: brandLight,
               shape: BoxShape.circle,
             ),
           ),
@@ -259,7 +259,7 @@ class _Illustration extends StatelessWidget {
                 ),
               ],
             ),
-            child: Icon(page.icon, size: 64, color: brandGreen),
+            child: Icon(page.icon, size: 64, color: brand),
           ),
           for (final (i, align) in const [
             (0, Alignment(-0.95, -0.75)),

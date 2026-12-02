@@ -278,7 +278,7 @@ class DetailScreen extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     child: Row(
       children: [
-        Icon(icon, color: brandGreen),
+        Icon(icon, color: brand),
         const SizedBox(width: 16),
         Text(label, style: const TextStyle(color: muted)),
         const SizedBox(width: 12),

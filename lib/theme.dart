@@ -3,17 +3,19 @@ import 'package:flutter/material.dart';
 import 'rules.dart';
 
 // ---------------------------------------------------------------------------
-// Colours: light cream background, soft green brand colour, white rounded
+// Colours: light grey-white background, navy brand colour, white rounded
 // cards. Each status has a colour AND an icon AND a word, so it is never
 // shown by colour alone (lecture 2: "use good coding techniques (color,
 // style)", and colour-blind users).
 // ---------------------------------------------------------------------------
-const Color cream = Color(0xFFFAF7F0); // page background
-const Color brandGreen = Color(0xFF3B7A57); // primary
-const Color brandGreenLight = Color(0xFFE3EFE6); // soft green surfaces
-const Color ink = Color(0xFF1F2A24); // main text
-const Color muted = Color(0xFF6B756F); // secondary text
-const Color line = Color(0xFFECE7DC); // card borders
+const Color pageBackground = Color(
+  0xFFF6F8FB,
+); // page background (light grey-white)
+const Color brand = Color(0xFF1E3A5F); // primary (navy)
+const Color brandLight = Color(0xFFE3EBF5); // soft pale-blue surfaces
+const Color ink = Color(0xFF18212B); // main text
+const Color muted = Color(0xFF64707D); // secondary text
+const Color line = Color(0xFFE3E8EF); // card borders
 const Color dangerRed = Color(0xFFC94040);
 
 /// Font used where a style is set directly in the theme (app bar, buttons).
@@ -44,15 +46,15 @@ IconData statusIcon(ItemStatus s) {
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: brandGreen,
-    primary: brandGreen,
-    surface: cream,
+    seedColor: brand,
+    primary: brand,
+    surface: pageBackground,
   );
   return ThemeData(
     colorScheme: scheme,
-    scaffoldBackgroundColor: cream,
+    scaffoldBackgroundColor: pageBackground,
     appBarTheme: const AppBarTheme(
-      backgroundColor: cream,
+      backgroundColor: pageBackground,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: true,
@@ -66,7 +68,7 @@ ThemeData buildTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: cream,
+      fillColor: pageBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -78,12 +80,12 @@ ThemeData buildTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: brandGreen, width: 1.6),
+        borderSide: const BorderSide(color: brand, width: 1.6),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: brandGreen,
+        backgroundColor: brand,
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
@@ -105,7 +107,7 @@ ThemeData buildTheme() {
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: brandGreen,
+      backgroundColor: brand,
       foregroundColor: Colors.white,
       shape: CircleBorder(),
     ),
@@ -152,7 +154,7 @@ class SoftCard extends StatelessWidget {
   }
 }
 
-/// App logo: a basket in a green rounded square with a small leaf badge
+/// App logo: a basket in a navy rounded square with a small leaf badge
 /// ("fresh food"). Optionally followed by the word "PocketPantry".
 class PantryLogo extends StatelessWidget {
   final double size;
@@ -174,7 +176,7 @@ class PantryLogo extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF5A9E73), brandGreen],
+                colors: [Color(0xFF2E5A8A), brand],
               ),
               borderRadius: BorderRadius.circular(size * 0.3),
             ),
@@ -192,9 +194,9 @@ class PantryLogo extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFFF2C14E),
                 shape: BoxShape.circle,
-                border: Border.all(color: cream, width: size * 0.05),
+                border: Border.all(color: pageBackground, width: size * 0.05),
               ),
-              child: Icon(Icons.eco, color: brandGreen, size: size * 0.22),
+              child: Icon(Icons.eco, color: brand, size: size * 0.22),
             ),
           ),
         ],
@@ -211,7 +213,7 @@ class PantryLogo extends StatelessWidget {
           style: TextStyle(
             fontSize: size * 0.42,
             fontWeight: FontWeight.w800,
-            color: brandGreen,
+            color: brand,
             letterSpacing: -0.3,
           ),
         ),

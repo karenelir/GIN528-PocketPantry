@@ -169,7 +169,7 @@ class _WindowPainter extends CustomPainter {
     canvas.drawRRect(
       frame,
       Paint()
-        ..color = brandGreenLight
+        ..color = brandLight
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );

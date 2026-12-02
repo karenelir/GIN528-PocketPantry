@@ -19,7 +19,7 @@ class ProductAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: brandGreenLight,
+        color: brandLight,
         borderRadius: BorderRadius.circular(size * 0.32),
       ),
       child: Text(
@@ -27,7 +27,7 @@ class ProductAvatar extends StatelessWidget {
         style: TextStyle(
           fontSize: size * 0.42,
           fontWeight: FontWeight.w800,
-          color: brandGreen,
+          color: brand,
         ),
       ),
     );

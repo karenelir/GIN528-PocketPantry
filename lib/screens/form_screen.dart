@@ -349,7 +349,7 @@ class _FormScreenState extends State<FormScreen> {
               '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}',
               style: const TextStyle(
                 fontSize: 12,
-                color: brandGreen,
+                color: brand,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -409,8 +409,8 @@ class _FormScreenState extends State<FormScreen> {
                 onPressed: _lookingUp ? null : _lookup,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(96, 56),
-                  backgroundColor: brandGreenLight,
-                  foregroundColor: brandGreen,
+                  backgroundColor: brandLight,
+                  foregroundColor: brand,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
