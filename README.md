@@ -52,26 +52,6 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 | Persistence after closing the app (`shared_preferences`, JSON) | `lib/services/storage.dart` |
 | Terms of Use and Privacy Policy (accepted on first launch, always available in the ⋮ menu) | `lib/screens/legal_screen.dart`, `lib/screens/welcome_screen.dart` |
 
-### Design choices
-
-**Preventing errors**
-- **Status is not shown by colour alone.** Each status has a colour, an icon and a word, so it is clear to colour-blind users.
-- **Recognition over recall, less typing.** The expiry date comes from a date picker, so no date can be mistyped. On Add, past days are disabled. The barcode lookup fills in the name. The price field only accepts digits and a decimal separator.
-- **Errors next to the field, with a clear message.** For example *Name is required*, *Expiry date cannot be in the past* or *Price cannot be negative*. Nothing is saved until every field is valid.
-- **Reasonableness check.** A price above 10,000 USD is rejected as a likely typing mistake.
-- **Destructive actions need confirmation and can be undone.** Delete asks `Delete <name>?`. After deleting, a snack bar offers **Undo**. Delete (red, outlined) sits apart from Edit (filled), so a slip is less likely to hit the wrong one.
-- **Cancel and feedback.** Leaving a form with unsaved changes asks *Discard changes?*. A lookup shows a spinner and disables its button, and each result is shown under the barcode field.
-
-**Focus on the user**
-- Primary user: a student living alone. Core journey: *add food → see what expires soon → use it → remove it*. Every screen serves this journey; notifications and recipes are left for later.
-
-**Similar apps (Pantry Check, Pantry by TFaces, PantrySmart, Pantry Inventory, Expirely)**
-- **A picture on every row.** Pantry apps show an icon or thumbnail for each product. Here each product gets a letter avatar (e.g. **M** for Milk), so no extra input is needed.
-- **Barcode + Open Food Facts.** Pantry Inventory and PantrySmart fill in products from Open Food Facts; PocketPantry does the same with Look up.
-- **Colour-coded status** with the most urgent item first, and a summary of Expired / Soon / OK counts above the list.
-- **No-login, swipeable onboarding** (as in Expirely): three short pages with *Skip*, and the Terms of Use and Privacy Policy accepted on the last one.
-- **Privacy first:** no account, and items stay on the phone.
-
 ---
 
 ## How to run the app
