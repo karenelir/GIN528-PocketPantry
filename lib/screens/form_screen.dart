@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-import '../currency.dart';
 import '../models/pantry_item.dart';
 import '../rules.dart';
 import '../services/barcode_service.dart';
 import '../theme.dart';
 import '../validators.dart';
 import '../widgets/product_image.dart';
-import 'scan_screen.dart';
 
 /// Add / Edit screen (the same screen is reused for both).
 /// When [existing] is null we are adding a new item; otherwise the fields are
@@ -18,24 +16,8 @@ import 'scan_screen.dart';
 class FormScreen extends StatefulWidget {
   final PantryItem? existing;
   final BarcodeService barcodeService;
-
-  /// Opens the camera and returns the scanned barcode (null = cancelled).
-  /// Tests pass a fake one, because there is no camera in a test.
-  final Future<String?> Function(BuildContext context) scanner;
-
-  FormScreen({
-    super.key,
-    this.existing,
-    BarcodeService? barcodeService,
-    Future<String?> Function(BuildContext context)? scanner,
-  }) : barcodeService = barcodeService ?? BarcodeService(),
-       scanner = scanner ?? _openCamera;
-
-  static Future<String?> _openCamera(BuildContext context) =>
-      Navigator.push<String>(
-        context,
-        MaterialPageRoute(builder: (_) => const ScanScreen()),
-      );
+  FormScreen({super.key, this.existing, BarcodeService? barcodeService})
+    : barcodeService = barcodeService ?? BarcodeService();
 
   @override
   State<FormScreen> createState() => _FormScreenState();
@@ -47,7 +29,6 @@ class _FormScreenState extends State<FormScreen> {
   late final TextEditingController _price;
   late final TextEditingController _barcode;
   DateTime? _expiry;
-  String _currency = defaultCurrency; // chosen in the drop-down
   bool _dirty = false; // true after the user changes something
   bool _lookingUp = false; // true while waiting for Open Food Facts
   String? _lookupMessage; // result text shown under the barcode field
@@ -61,11 +42,8 @@ class _FormScreenState extends State<FormScreen> {
     final item = widget.existing;
     _name = TextEditingController(text: item?.name ?? '');
     _price = TextEditingController(
-      text: item == null ? '' : amountText(item.price, item.currency),
+      text: item == null ? '' : item.price.toStringAsFixed(2),
     );
-    _currency = item?.currency ?? defaultCurrency;
-    // Redraw the "≈ USD" line while the user types a price.
-    _price.addListener(() => setState(() {}));
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
     // Redraw the barcode preview while the user types.
@@ -101,16 +79,6 @@ class _FormScreenState extends State<FormScreen> {
       });
       field.didChange(picked);
     }
-  }
-
-  /// Scans with the camera, then looks the product up straight away.
-  Future<void> _scan() async {
-    FocusScope.of(context).unfocus();
-    final code = await widget.scanner(context);
-    if (code == null || !mounted) return;
-    _barcode.text = code;
-    _dirty = true;
-    await _lookup();
   }
 
   /// Barcode lookup: shows a spinner, then fills the name or shows an error.
@@ -155,20 +123,6 @@ class _FormScreenState extends State<FormScreen> {
     });
   }
 
-  /// New currency picked: the typed amount is converted automatically,
-  /// e.g. 1 USD -> 89500 LBP. An empty or invalid amount is left as it is.
-  void _changeCurrency(String? code) {
-    if (code == null || code == _currency) return;
-    final amount = parsePrice(_price.text, _currency);
-    setState(() {
-      if (amount != null && amount >= 0 && _price.text.trim().isNotEmpty) {
-        _price.text = amountText(convert(amount, _currency, code), code);
-      }
-      _currency = code;
-      _dirty = true;
-    });
-  }
-
   void _save() {
     // validate() runs every validator and shows each error next to its field.
     // Nothing is saved while one of them fails.
@@ -180,8 +134,7 @@ class _FormScreenState extends State<FormScreen> {
           DateTime.now().microsecondsSinceEpoch.toString(),
       name: _name.text.trim(),
       expiry: _expiry!,
-      price: parsePrice(_price.text, _currency)!,
-      currency: _currency,
+      price: parsePrice(_price.text)!,
       barcode: barcode.isEmpty ? null : barcode,
     );
     Navigator.pop(context, item);
@@ -288,73 +241,22 @@ class _FormScreenState extends State<FormScreen> {
     );
   }
 
-  /// Price field with a currency drop-down next to it. Changing the
-  /// currency converts the amount; for other currencies the USD value is
-  /// shown under the field.
+  /// Rule C: my extra field is Price, in USD.
   Widget _priceSection() {
-    final amount = parsePrice(_price.text, _currency);
-    final showUsd =
-        _currency != defaultCurrency &&
-        amount != null &&
-        validatePrice(_price.text, _currency) == null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _price,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                ],
-                validator: (v) => validatePrice(v, _currency),
-                decoration: InputDecoration(
-                  labelText: 'Price *',
-                  hintText: currencyOf(_currency).decimals == 0 ? '0' : '0.00',
-                  prefixIcon: const Icon(Icons.payments_outlined),
-                  helperText: currencyOf(_currency).decimals == 0
-                      ? 'e.g. 89500'
-                      : 'e.g. 3.50',
-                  helperStyle: const TextStyle(fontSize: 12, color: muted),
-                  errorMaxLines: 3,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 112,
-              child: DropdownButtonFormField<String>(
-                initialValue: _currency,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Currency'),
-                items: [
-                  for (final c in currencies)
-                    DropdownMenuItem(value: c.code, child: Text(c.code)),
-                ],
-                onChanged: _changeCurrency,
-              ),
-            ),
-          ],
-        ),
-        // For LBP / EUR, the price in USD under the field: "≈ 1.00 USD".
-        if (showUsd)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, left: 4),
-            child: Text(
-              '≈ ${formatPrice(convert(amount, _currency, defaultCurrency), defaultCurrency)}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: brand,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-      ],
+    return TextFormField(
+      controller: _price,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      validator: validatePrice,
+      decoration: const InputDecoration(
+        labelText: 'Price *',
+        hintText: '0.00',
+        prefixIcon: Icon(Icons.payments_outlined),
+        suffixText: currency,
+        helperText: 'e.g. 3.50',
+        helperStyle: TextStyle(fontSize: 12, color: muted),
+        errorMaxLines: 3,
+      ),
     );
   }
 
@@ -363,28 +265,6 @@ class _FormScreenState extends State<FormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Scanning is the main way: no typing, no typing mistakes.
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: _lookingUp ? null : _scan,
-            icon: const Icon(Icons.qr_code_scanner_rounded),
-            label: const Text('Scan barcode'),
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            children: [
-              Expanded(child: Divider(color: line)),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text('or type it', style: TextStyle(color: muted)),
-              ),
-              Expanded(child: Divider(color: line)),
-            ],
-          ),
-        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

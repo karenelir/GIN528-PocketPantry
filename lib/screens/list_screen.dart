@@ -372,8 +372,7 @@ class _ItemCard extends StatelessWidget {
                                     ),
                                   ),
                                   TextSpan(
-                                    text:
-                                        '  ·  ${formatPrice(item.price, item.currency)}',
+                                    text: '  ·  ${formatPrice(item.price)}',
                                     style: const TextStyle(color: muted),
                                   ),
                                 ],

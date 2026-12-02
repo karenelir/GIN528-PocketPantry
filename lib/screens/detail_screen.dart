@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../currency.dart';
 import '../models/pantry_item.dart';
 import '../pantry_controller.dart';
 import '../rules.dart';
@@ -144,7 +143,7 @@ class DetailScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                formatPrice(item.price, item.currency),
+                                formatPrice(item.price),
                                 style: const TextStyle(
                                   color: muted,
                                   fontSize: 15,
@@ -218,16 +217,8 @@ class DetailScreen extends StatelessWidget {
                     _row(
                       Icons.payments_outlined,
                       'Price',
-                      formatPrice(item.price, item.currency),
+                      formatPrice(item.price),
                     ),
-                    if (item.currency != defaultCurrency) ...[
-                      _divider(),
-                      _row(
-                        Icons.currency_exchange_rounded,
-                        'In USD',
-                        '≈ ${formatPrice(convert(item.price, item.currency, defaultCurrency))}',
-                      ),
-                    ],
                     _divider(),
                     _row(Icons.qr_code_rounded, 'Barcode', item.barcode ?? '—'),
                   ],

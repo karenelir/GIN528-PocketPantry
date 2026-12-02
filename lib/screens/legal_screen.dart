@@ -47,7 +47,7 @@ const termsSections = [
   ),
   (
     'Product information',
-    'When you scan or look up a barcode, the product name comes from Open '
+    'When you look up a barcode, the product name comes from Open '
         'Food Facts, a free, community-made database (Open Database License). '
         'Names may be missing or wrong; you can always edit them.',
   ),
@@ -76,26 +76,20 @@ const privacySections = [
   ),
   (
     'Data stored on your phone',
-    'The items you add (name, expiry date, price, currency and optional '
-        'barcode) are '
+    'The items you add (name, expiry date, price and optional barcode) are '
         'saved only in the app\'s local storage on your device. They are '
         'never uploaded to a server owned by the developer.',
   ),
   (
     'Data sent over the internet',
-    'Only when you scan or look up a barcode, that barcode is sent to Open '
-        'Food Facts (world.openfoodfacts.org) to get the product name. When '
-        'the app starts it also downloads the latest exchange '
-        'rates from ExchangeRate-API (open.er-api.com); this request contains '
-        'no information about you or your items. No other information is '
-        'sent. These services have their own privacy policies.',
+    'Only when you press Look up, the barcode you typed is sent to Open '
+        'Food Facts (world.openfoodfacts.org) to get the product name. No '
+        'other information is sent. Open Food Facts has its own privacy '
+        'policy.',
   ),
   (
     'Permissions',
-    'Internet: for the barcode lookup and exchange rates. Camera: only '
-        'while the Scan barcode screen is open, to read the barcode. The '
-        'camera image is analysed on your phone and is never saved or sent. '
-        'If you refuse the camera, you can still type barcodes.',
+    'The app only uses the Internet permission, for the barcode lookup.',
   ),
   (
     'Deleting your data',

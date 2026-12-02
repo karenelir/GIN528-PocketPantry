@@ -7,13 +7,13 @@
 // Everything in this file is pure Dart (no widgets), so it is easy to test
 // in test/rules_test.dart.
 
-import 'package:intl/intl.dart';
-
-import 'currency.dart';
 import 'models/pantry_item.dart';
 
 /// Rule A: an item is "Soon" when it has 0..4 days left (both included).
 const int soonThresholdDays = 4;
+
+/// Rule C: the price is shown with this currency.
+const String currency = 'USD';
 
 /// Name limit from the exam (at most 40 characters).
 const int maxNameLength = 40;
@@ -56,13 +56,8 @@ String daysText(int days) {
   return '${-days} days ago';
 }
 
-/// Rule C: price shown with the currency, e.g. "3.50 USD". USD and EUR use
-/// two decimals; LBP has none ("89,500 LBP"). Thousands get a comma.
-String formatPrice(double price, [String code = defaultCurrency]) {
-  final c = currencyOf(code);
-  final pattern = c.decimals == 0 ? '#,##0' : '#,##0.00';
-  return '${NumberFormat(pattern, 'en_US').format(price)} ${c.code}';
-}
+/// Rule C: price shown with two decimals and the currency, e.g. "3.50 USD".
+String formatPrice(double price) => '${price.toStringAsFixed(2)} $currency';
 
 /// Rule B: sort by expiry date. Fewest days left first; items with the same
 /// days left are ordered A-Z by name (case-insensitive).

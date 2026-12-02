@@ -82,25 +82,7 @@ void main() {
     expect(find.text('Soon'), findsWidgets);
   });
 
-  testWidgets('changing the currency converts the price', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(app(PantryController()));
-    await tester.tap(find.byTooltip('Add item'));
-    await tester.pumpAndSettle();
-    final price = find.widgetWithText(TextFormField, 'Price *');
-    await tester.enterText(price, '1');
-    await tester.ensureVisible(find.text('USD'));
-    await tester.tap(find.text('USD'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('LBP').last);
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, '89500'), findsOneWidget);
-    expect(find.text('≈ 1.00 USD'), findsOneWidget);
-  });
-
-  testWidgets('a scanned barcode is looked up and fills the name', (
-    tester,
-  ) async {
+  testWidgets('Look up fills the name from the barcode', (tester) async {
     phone(tester);
     final service = BarcodeService(
       client: MockClient(
@@ -111,16 +93,14 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      MaterialApp(
-        home: FormScreen(
-          barcodeService: service,
-          scanner: (_) async => '3017624010701', // no camera in a test
-        ),
-      ),
+      MaterialApp(home: FormScreen(barcodeService: service)),
     );
-    await tester.tap(find.text('Scan barcode'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Barcode'),
+      '3017624010701',
+    );
+    await tester.tap(find.text('Look up'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TextFormField, '3017624010701'), findsOneWidget);
     expect(find.text('Found: Nutella'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'Nutella'), findsOneWidget);
   });

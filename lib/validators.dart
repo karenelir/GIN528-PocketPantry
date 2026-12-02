@@ -2,12 +2,10 @@
 // message to show next to the field. They are plain functions so they can be
 // unit-tested without building any widget.
 
-import 'currency.dart';
 import 'rules.dart';
 
-/// Highest price accepted, in USD: a "reasonableness check" (lecture 2,
-/// error recovery: "Did you really mean to order 5000?"). Other currencies
-/// use the same limit converted (10,000 USD = 895,000,000 LBP).
+/// Highest price accepted: a "reasonableness check" (lecture 2, error
+/// recovery: "Did you really mean to order 5000?").
 const double maxPrice = 10000;
 
 String? validateName(String? value) {
@@ -33,39 +31,25 @@ String? validateExpiry(
   return null;
 }
 
-/// Cleans the typed price. For USD/EUR "3,5" means 3.5. LBP has no
-/// decimals, so there a comma is a thousands separator: "89,500" = 89500.
-String _clean(String? value, String code) {
-  final text = (value ?? '').trim();
-  return currencyOf(code).decimals == 0
-      ? text.replaceAll(',', '')
-      : text.replaceAll(',', '.');
-}
-
 /// Converts the typed text to a number. Accepts "3.5" and "3,5".
-double? parsePrice(String? value, [String code = defaultCurrency]) {
-  return double.tryParse(_clean(value, code));
+double? parsePrice(String? value) {
+  final text = (value ?? '').trim().replaceAll(',', '.');
+  return double.tryParse(text);
 }
 
-/// Rule C: price is a number >= 0, with at most 2 decimals (none for LBP).
-String? validatePrice(String? value, [String code = defaultCurrency]) {
+/// Rule C: price is a number >= 0 (two decimals at most).
+String? validatePrice(String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return 'Price is required (use 0 if it was free)';
-  final price = parsePrice(text, code);
+  final price = parsePrice(text);
   if (price == null || price.isNaN || price.isInfinite) {
     return 'Enter a number, e.g. 3.50';
   }
   if (price < 0) return 'Price cannot be negative';
-  final max = convert(maxPrice, defaultCurrency, code);
-  if (price > max) {
-    return 'Price looks too high (max ${formatPrice(max, code)})';
-  }
-  final decimals = currencyOf(code).decimals;
-  final parts = _clean(text, code).split('.');
-  if (parts.length == 2 && parts[1].length > decimals) {
-    return decimals == 0
-        ? '$code has no decimals, e.g. 89500'
-        : 'Use at most $decimals decimals';
+  if (price > maxPrice) return 'Price looks too high (max $maxPrice)';
+  final parts = text.replaceAll(',', '.').split('.');
+  if (parts.length == 2 && parts[1].length > 2) {
+    return 'Use at most 2 decimals';
   }
   return null;
 }
