@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 
+import 'pantry_controller.dart';
+import 'screens/list_screen.dart';
+import 'theme.dart';
+
 void main() {
-  runApp(const PocketPantryApp());
+  runApp(PocketPantryApp(controller: PantryController()));
 }
 
 class PocketPantryApp extends StatelessWidget {
-  const PocketPantryApp({super.key});
+  final PantryController controller;
+  const PocketPantryApp({super.key, required this.controller});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'PocketPantry',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-      ),
-      home: const Scaffold(
-        body: Center(child: Text('PocketPantry')),
-      ),
+      theme: buildTheme(),
+      home: ListScreen(controller: controller),
     );
   }
 }
