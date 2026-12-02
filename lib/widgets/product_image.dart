@@ -1,42 +1,36 @@
-import 'dart:io';
-
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 
-import '../models/category.dart';
 import '../theme.dart';
 
-/// The product picture: the user's photo if there is one, otherwise the
-/// category icon on a soft coloured background.
-class ProductImage extends StatelessWidget {
-  final FoodCategory category;
-  final String? photoPath;
+/// Rounded square with the first letter of the product name, e.g. [ M ]
+/// for "Milk". It gives every row a recognisable picture without asking the
+/// user for anything extra.
+class ProductAvatar extends StatelessWidget {
+  final String name;
   final double size;
-  const ProductImage({
-    super.key,
-    required this.category,
-    this.photoPath,
-    this.size = 52,
-  });
+  const ProductAvatar({super.key, required this.name, this.size = 52});
 
   @override
   Widget build(BuildContext context) {
-    final path = photoPath;
-    if (path != null && File(path).existsSync()) {
-      return ClipRRect(
+    final letter = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: brandGreenLight,
         borderRadius: BorderRadius.circular(size * 0.32),
-        child: Image.file(
-          File(path),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          // If the file cannot be read, fall back to the category icon.
-          errorBuilder: (_, _, _) =>
-              IconBubble(category.icon, category.color, size: size),
+      ),
+      child: Text(
+        letter,
+        style: TextStyle(
+          fontSize: size * 0.42,
+          fontWeight: FontWeight.w800,
+          color: brandGreen,
         ),
-      );
-    }
-    return IconBubble(category.icon, category.color, size: size);
+      ),
+    );
   }
 }
 

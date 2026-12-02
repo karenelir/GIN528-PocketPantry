@@ -8,10 +8,6 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>PocketPantry</string>
-	<key>NSCameraUsageDescription</key>
-	<string>PocketPantry uses the camera only when you take a photo of a product.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>PocketPantry opens your photos only when you choose a picture for a product.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

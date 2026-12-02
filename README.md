@@ -36,7 +36,7 @@ All three rules live in one file, [`lib/rules.dart`](lib/rules.dart). The app an
 - Material 3 widgets (forms with validators, date picker, dialogs, snack bars) cover every screen the exam asks for.
 - It is the framework we used in the course labs.
 
-Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date formatting), `image_picker` + `path_provider` (optional product photo, kept in the app's folder), `barcode_widget` (draws the barcode image).
+Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), `intl` (date formatting), `barcode_widget` (draws the barcode image).
 
 ---
 
@@ -51,8 +51,8 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 | Detail screen with Edit, and Delete behind a *Delete <name>?* dialog | `lib/screens/detail_screen.dart` |
 | Persistence after closing the app (`shared_preferences`, JSON) | `lib/services/storage.dart` |
 | Terms of Use and Privacy Policy (accepted on first launch, always available in the ⋮ menu) | `lib/screens/legal_screen.dart`, `lib/screens/welcome_screen.dart` |
-| *Extra:* search, filters (status + category), category chips | `lib/screens/list_screen.dart` |
-| *Extra:* optional category with icons, optional photo, barcode image | `lib/models/category.dart`, `lib/services/photo_service.dart`, `lib/widgets/product_image.dart` |
+| *Extra:* search and a status filter | `lib/screens/list_screen.dart` |
+| *Extra:* barcode drawn as an image on the form and detail screen | `lib/widgets/product_image.dart` |
 
 ### Design choices
 
@@ -68,12 +68,12 @@ Packages: `shared_preferences` (saving on the phone), `http` (Open Food Facts), 
 - Primary user: a student living alone. Core journey: *add food → see what expires soon → use it → remove it*. Every screen serves this journey. Notifications and recipes are "Won't now".
 
 **Similar apps (Pantry Check, Pantry by TFaces, PantrySmart, Pantry Inventory, Expirely)**
-- **Search bar with filters.** Pantry Check and Pantry (TFaces) combine search with category filters. PocketPantry has a search bar with a filter button (status + category) and a row of category chips.
-- **Category icons and photo thumbnails.** Pantry (TFaces) uses product photos as list icons, and PantrySmart groups food into Produce, Dairy, Meat & Seafood… Each product here has an optional category with its own icon and colour, plus an optional photo. When there is no photo, the category icon is shown.
+- **Search bar with a filter.** Pantry Check and Pantry (TFaces) combine search with filters. PocketPantry has a search bar with a filter button (by status), and the Expired / Soon / OK tiles also work as quick filters.
+- **A picture on every row.** Pantry apps show an icon or thumbnail for each product. Here each product gets a letter avatar (e.g. **M** for Milk), so no extra input is needed.
 - **Barcode + Open Food Facts.** Pantry Inventory and PantrySmart fill in products from Open Food Facts. The barcode is also drawn as a scannable image on the detail screen.
 - **Colour-coded status** with the most urgent item first, and a summary of Expired / Soon / OK counts.
 - **No-login, swipeable onboarding** (as in Expirely): three short pages with *Skip*, and the Terms of Use and Privacy Policy accepted on the last one.
-- **Privacy first:** no account, and items and photos stay on the phone.
+- **Privacy first:** no account, and items stay on the phone.
 
 ---
 
@@ -108,7 +108,7 @@ flutter test
 | `test/rules_test.dart` | Status at **−1, 0, 4 (threshold) and 5 (threshold + 1)**, calendar-day counting, **sort by days left with the A–Z tie-break**, days text, price format |
 | `test/validators_test.dart` | Name required and ≤ 40 characters, no past date when adding, price ≥ 0 with at most 2 decimals, barcode format |
 | `test/barcode_service_test.dart` | Correct URL, found, not found (status 0 / no name), no connection. Uses a mock HTTP client, so no internet is needed |
-| `test/model_test.dart` | Save/load (JSON) round trip, including category, barcode and photo; older items without a category load as *Other* |
+| `test/model_test.dart` | Save/load (JSON) round trip; the barcode is optional |
 | `test/widget_test.dart` | Empty state, onboarding and terms acceptance, form errors and nothing saved, items still there after a restart, Edit opens the pre-filled form with *Save Changes*, Delete dialog (Cancel keeps the item, Delete removes it) |
 
 27 tests in total, all passing.

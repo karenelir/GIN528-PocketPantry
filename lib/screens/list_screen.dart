@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/category.dart';
 import '../models/pantry_item.dart';
 import '../pantry_controller.dart';
 import '../rules.dart';
@@ -11,7 +10,7 @@ import 'form_screen.dart';
 import 'legal_screen.dart';
 
 /// Home screen (inventory): title with the number of items, search with
-/// filters, category chips, status overview and the sorted product list.
+/// a status filter, status overview and the sorted product list.
 class ListScreen extends StatefulWidget {
   final PantryController controller;
   const ListScreen({super.key, required this.controller});
@@ -23,7 +22,6 @@ class ListScreen extends StatefulWidget {
 class _ListScreenState extends State<ListScreen> {
   String _query = ''; // text typed in the search bar
   ItemStatus? _status; // null = all statuses
-  FoodCategory? _category; // null = all categories
 
   PantryController get controller => widget.controller;
 
@@ -59,7 +57,6 @@ class _ListScreenState extends State<ListScreen> {
   /// "Show results"; closing the sheet keeps the old filters.
   Future<void> _openFilters() async {
     var status = _status;
-    var category = _category;
     final apply = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -98,23 +95,6 @@ class _ListScreenState extends State<ListScreen> {
                       ),
                   ],
                 ),
-                const SectionLabel('Category'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _chip('All', null, category == null, () {
-                      setSheet(() => category = null);
-                    }),
-                    for (final c in FoodCategory.values)
-                      _chip(
-                        c.label,
-                        Icon(c.icon, size: 18, color: c.color),
-                        category == c,
-                        () => setSheet(() => category = c),
-                      ),
-                  ],
-                ),
                 const SectionLabel('Sort order'),
                 const Row(
                   children: [
@@ -134,10 +114,7 @@ class _ListScreenState extends State<ListScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => setSheet(() {
-                          status = null;
-                          category = null;
-                        }),
+                        onPressed: () => setSheet(() => status = null),
                         style: OutlinedButton.styleFrom(foregroundColor: ink),
                         child: const Text('Reset'),
                       ),
@@ -158,10 +135,7 @@ class _ListScreenState extends State<ListScreen> {
       ),
     );
     if (apply == true) {
-      setState(() {
-        _status = status;
-        _category = category;
-      });
+      setState(() => _status = status);
     }
   }
 
@@ -193,16 +167,11 @@ class _ListScreenState extends State<ListScreen> {
           final st =
               _status == null ||
               statusFor(daysLeft(item.expiry, today)) == _status;
-          final cat = _category == null || item.category == _category;
-          return text && st && cat;
+          return text && st;
         }).toList();
         final needAttention = all
             .where((i) => daysLeft(i.expiry, today) <= soonThresholdDays)
             .length;
-        // Category chips: only the categories the user actually has.
-        final usedCategories = FoodCategory.values
-            .where((c) => all.any((i) => i.category == c))
-            .toList();
 
         return Scaffold(
           body: SafeArea(
@@ -218,7 +187,6 @@ class _ListScreenState extends State<ListScreen> {
                   )
                 else ...[
                   _searchBar(),
-                  if (usedCategories.length > 1) _categoryChips(usedCategories),
                   _overview(all, today),
                   _listHeader(shown.length),
                   if (shown.isEmpty)
@@ -306,7 +274,7 @@ class _ListScreenState extends State<ListScreen> {
   }
 
   Widget _searchBar() {
-    final active = _status != null || _category != null;
+    final active = _status != null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: TextField(
@@ -342,30 +310,6 @@ class _ListScreenState extends State<ListScreen> {
     );
   }
 
-  Widget _categoryChips(List<FoodCategory> used) {
-    return SizedBox(
-      height: 52,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        children: [
-          _chip('All', null, _category == null, () {
-            setState(() => _category = null);
-          }),
-          for (final c in used) ...[
-            const SizedBox(width: 8),
-            _chip(
-              c.label,
-              Icon(c.icon, size: 18, color: c.color),
-              _category == c,
-              () => setState(() => _category = _category == c ? null : c),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   /// Three tiles with the number of Expired / Soon / OK items. Tapping a
   /// tile shows only that status; tapping it again shows everything.
   Widget _overview(List<PantryItem> items, DateTime today) {
@@ -392,7 +336,7 @@ class _ListScreenState extends State<ListScreen> {
   }
 
   Widget _listHeader(int shown) {
-    final filtered = _status != null || _category != null || _query.isNotEmpty;
+    final filtered = _status != null || _query.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 12, 6),
       child: Row(
@@ -409,12 +353,9 @@ class _ListScreenState extends State<ListScreen> {
               ),
             ),
           ),
-          if (_status != null || _category != null)
+          if (_status != null)
             TextButton(
-              onPressed: () => setState(() {
-                _status = null;
-                _category = null;
-              }),
+              onPressed: () => setState(() => _status = null),
               child: const Text('Clear filters'),
             )
           else
@@ -500,7 +441,7 @@ class _StatusTile extends StatelessWidget {
   }
 }
 
-/// One product: picture (photo or category icon), name, days text, price
+/// One product: letter avatar, name, days text, price
 /// (my extra field) and the status badge.
 class _ItemCard extends StatelessWidget {
   final PantryItem item;
@@ -533,11 +474,7 @@ class _ItemCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                ProductImage(
-                  category: item.category,
-                  photoPath: item.photoPath,
-                  size: 54,
-                ),
+                ProductAvatar(name: item.name, size: 54),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -636,10 +573,19 @@ class _EmptyState extends StatelessWidget {
                     color: brandGreen,
                   ),
                 ),
-                for (final (c, a) in const [
-                  (FoodCategory.fruits, Alignment(-1, -0.7)),
-                  (FoodCategory.dairy, Alignment(1, -0.3)),
-                  (FoodCategory.bakery, Alignment(-0.7, 1)),
+                // Small food icons around the basket (decoration only).
+                for (final (icon, color, a) in const [
+                  (Icons.apple, Color(0xFFE57373), Alignment(-1, -0.7)),
+                  (
+                    Icons.local_drink_outlined,
+                    Color(0xFF64B5F6),
+                    Alignment(1, -0.3),
+                  ),
+                  (
+                    Icons.bakery_dining_outlined,
+                    Color(0xFFC9A26B),
+                    Alignment(-0.7, 1),
+                  ),
                 ])
                   Align(
                     alignment: a,
@@ -648,7 +594,7 @@ class _EmptyState extends StatelessWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: IconBubble(c.icon, c.color, size: 42),
+                      child: IconBubble(icon, color, size: 42),
                     ),
                   ),
               ],

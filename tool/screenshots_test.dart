@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pocket_pantry/main.dart';
-import 'package:pocket_pantry/models/category.dart';
 import 'package:pocket_pantry/models/pantry_item.dart';
 import 'package:pocket_pantry/pantry_controller.dart';
 import 'package:pocket_pantry/screens/form_screen.dart';
@@ -64,15 +63,15 @@ void main() {
     final c = PantryController();
     final now = DateTime.now();
     final d = DateTime(now.year, now.month, now.day);
-    for (final (name, days, price, cat, code) in [
-      ('Milk', -1, 1.20, FoodCategory.dairy, null),
-      ('Greek yogurt', 0, 0.90, FoodCategory.dairy, null),
-      ('Eggs', 2, 3.50, FoodCategory.dairy, '5012345678900'),
-      ('Chicken breast', 2, 7.25, FoodCategory.meat, null),
-      ('Strawberries', 4, 4.80, FoodCategory.fruits, null),
-      ('Spinach', 5, 2.10, FoodCategory.vegetables, null),
-      ('Nutella', 40, 5.99, FoodCategory.snacks, '3017624010701'),
-      ('Pasta', 120, 1.75, FoodCategory.grains, null),
+    for (final (name, days, price, code) in [
+      ('Milk', -1, 1.20, null),
+      ('Greek yogurt', 0, 0.90, null),
+      ('Eggs', 2, 3.50, '5012345678900'),
+      ('Chicken breast', 2, 7.25, null),
+      ('Strawberries', 4, 4.80, null),
+      ('Spinach', 5, 2.10, null),
+      ('Nutella', 40, 5.99, '3017624010701'),
+      ('Pasta', 120, 1.75, null),
     ]) {
       await c.add(
         PantryItem(
@@ -80,7 +79,6 @@ void main() {
           name: name,
           expiry: d.add(Duration(days: days)),
           price: price,
-          category: cat,
           barcode: code,
         ),
       );

@@ -76,15 +76,9 @@ const privacySections = [
   ),
   (
     'Data stored on your phone',
-    'The items you add (name, expiry date, price, category and optional '
-        'barcode) are saved only in the app\'s local storage on your device. '
-        'They are never uploaded to a server owned by the developer.',
-  ),
-  (
-    'Photos',
-    'If you add a product photo, the app makes a copy in its own private '
-        'folder on your phone. Photos are never uploaded or shared. You can '
-        'remove a photo from the Edit screen at any time.',
+    'The items you add (name, expiry date, price and optional barcode) are '
+        'saved only in the app\'s local storage on your device. They are '
+        'never uploaded to a server owned by the developer.',
   ),
   (
     'Data sent over the internet',
@@ -94,8 +88,7 @@ const privacySections = [
   ),
   (
     'Permissions',
-    'Internet: only for the barcode lookup. Camera and photo library: only '
-        'when you choose to add a product photo, and only after you allow it.',
+    'The app only uses the Internet permission, for the barcode lookup.',
   ),
   (
     'Deleting your data',

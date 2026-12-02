@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/category.dart';
 import '../theme.dart';
 import 'legal_screen.dart';
 
@@ -17,7 +16,7 @@ class WelcomeScreen extends StatefulWidget {
 
 class _Page {
   final IconData icon;
-  final List<FoodCategory> around; // small category bubbles in the picture
+  final List<(IconData, Color)> around; // small food icons in the picture
   final String title;
   final String body;
   const _Page(this.icon, this.around, this.title, this.body);
@@ -26,20 +25,32 @@ class _Page {
 const _pages = [
   _Page(
     Icons.shopping_basket_rounded,
-    [FoodCategory.fruits, FoodCategory.dairy, FoodCategory.bakery],
+    [
+      (Icons.apple, Color(0xFFE57373)),
+      (Icons.local_drink_outlined, Color(0xFF64B5F6)),
+      (Icons.bakery_dining_outlined, Color(0xFFC9A26B)),
+    ],
     'Your whole kitchen,\nin your pocket',
     'Add the food you buy in seconds. Type it, or look it up by barcode.',
   ),
   _Page(
     Icons.timer_outlined,
-    [FoodCategory.vegetables, FoodCategory.meat, FoodCategory.drinks],
+    [
+      (Icons.eco, Color(0xFF66BB6A)),
+      (Icons.set_meal_outlined, Color(0xFFEF8A62)),
+      (Icons.local_cafe_outlined, Color(0xFF4DB6AC)),
+    ],
     'Eat it before\nit expires',
     'What expires first is always at the top, so nothing is forgotten at '
         'the back of the fridge.',
   ),
   _Page(
     Icons.lock_outline_rounded,
-    [FoodCategory.grains, FoodCategory.frozen, FoodCategory.snacks],
+    [
+      (Icons.rice_bowl_outlined, Color(0xFFD4A84F)),
+      (Icons.ac_unit, Color(0xFF7FA7D9)),
+      (Icons.cookie_outlined, Color(0xFFB07A5A)),
+    ],
     'Private by design',
     'No account and no ads. Your pantry is saved only on this phone.',
   ),
@@ -212,7 +223,7 @@ class _PageView extends StatelessWidget {
 }
 
 /// A big soft-green circle with the page icon in the middle and three
-/// category bubbles around it.
+/// small food icons around it.
 class _Illustration extends StatelessWidget {
   final _Page page;
   const _Illustration({required this.page});
@@ -270,8 +281,8 @@ class _Illustration extends StatelessWidget {
                   ],
                 ),
                 child: IconBubble(
-                  page.around[i].icon,
-                  page.around[i].color,
+                  page.around[i].$1,
+                  page.around[i].$2,
                   size: 56,
                 ),
               ),

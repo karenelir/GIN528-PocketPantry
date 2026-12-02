@@ -74,10 +74,7 @@ void main() {
     expect(find.text('PocketPantry (1)'), findsOneWidget);
     expect(find.text('Milk'), findsOneWidget);
     // Days text and price are one line in the row.
-    expect(
-      find.text('today  ·  1.25 USD', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('today  ·  1.25 USD', findRichText: true), findsOneWidget);
     expect(find.text('Soon'), findsWidgets);
   });
 

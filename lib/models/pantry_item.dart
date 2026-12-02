@@ -1,5 +1,3 @@
-import 'category.dart';
-
 /// One food item in the pantry.
 class PantryItem {
   final String id; // unique id, used to find the item when editing/deleting
@@ -7,8 +5,6 @@ class PantryItem {
   final DateTime expiry; // only the date part matters
   final double price; // Rule C: my extra field is Price (>= 0)
   final String? barcode; // optional, filled when the user types one
-  final FoodCategory category; // optional, "Other" by default
-  final String? photoPath; // optional photo saved in the app's folder
 
   const PantryItem({
     required this.id,
@@ -16,8 +12,6 @@ class PantryItem {
     required this.expiry,
     required this.price,
     this.barcode,
-    this.category = FoodCategory.other,
-    this.photoPath,
   });
 
   /// Converts the item to a Map so it can be stored as JSON.
@@ -31,8 +25,6 @@ class PantryItem {
         '${expiry.day.toString().padLeft(2, '0')}',
     'price': price,
     'barcode': barcode,
-    'category': category.name,
-    'photoPath': photoPath,
   };
 
   /// Builds an item back from the stored JSON Map.
@@ -42,7 +34,5 @@ class PantryItem {
     expiry: DateTime.parse(json['expiry'] as String),
     price: (json['price'] as num).toDouble(),
     barcode: json['barcode'] as String?,
-    category: FoodCategory.fromName(json['category'] as String?),
-    photoPath: json['photoPath'] as String?,
   );
 }

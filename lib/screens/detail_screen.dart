@@ -127,11 +127,7 @@ class DetailScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        ProductImage(
-                          category: item.category,
-                          photoPath: item.photoPath,
-                          size: 84,
-                        ),
+                        ProductAvatar(name: item.name, size: 72),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Column(
@@ -147,8 +143,7 @@ class DetailScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${item.category.label} · '
-                                '${formatPrice(item.price)}',
+                                formatPrice(item.price),
                                 style: const TextStyle(
                                   color: muted,
                                   fontSize: 15,
@@ -208,8 +203,6 @@ class DetailScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     _row(Icons.fastfood_outlined, 'Name', item.name),
-                    _divider(),
-                    _row(item.category.icon, 'Category', item.category.label),
                     _divider(),
                     _row(Icons.event_rounded, 'Expiry date', dateText),
                     _divider(),
