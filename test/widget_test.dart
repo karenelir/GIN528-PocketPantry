@@ -10,6 +10,13 @@ void main() {
   // Fake, empty shared_preferences in memory for every test.
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  // Phone-sized screen (360 x 780) instead of the default 800 x 600.
+  void phone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
+
   Widget app(PantryController c, {bool accepted = true}) => PocketPantryApp(
     controller: c,
     storage: PantryStorage(),
@@ -17,14 +24,18 @@ void main() {
   );
 
   testWidgets('empty list shows the message and count 0', (tester) async {
+    phone(tester);
     await tester.pumpWidget(app(PantryController()));
     expect(find.text('PocketPantry (0)'), findsOneWidget);
     expect(find.text('Your pantry is empty'), findsOneWidget);
   });
 
   testWidgets('first launch asks to accept the terms', (tester) async {
+    phone(tester);
     await tester.pumpWidget(app(PantryController(), accepted: false));
-    expect(find.text('Agree and continue'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    await tester.tap(find.text('Skip')); // jump to the last page
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Agree and continue'));
     await tester.pumpAndSettle();
     expect(find.text('Your pantry is empty'), findsOneWidget);
@@ -33,6 +44,7 @@ void main() {
   testWidgets('saving an empty form shows errors and saves nothing', (
     tester,
   ) async {
+    phone(tester);
     final controller = PantryController();
     await tester.pumpWidget(app(controller));
     await tester.tap(find.byTooltip('Add item'));
@@ -49,6 +61,7 @@ void main() {
   });
 
   testWidgets('items are still there after the app restarts', (tester) async {
+    phone(tester);
     final first = PantryController();
     await first.add(
       PantryItem(id: '1', name: 'Milk', expiry: DateTime.now(), price: 1.25),
@@ -60,12 +73,16 @@ void main() {
     await tester.pumpWidget(app(reopened));
     expect(find.text('PocketPantry (1)'), findsOneWidget);
     expect(find.text('Milk'), findsOneWidget);
-    expect(find.text('today'), findsOneWidget);
-    expect(find.text('1.25 USD'), findsOneWidget);
+    // Days text and price are one line in the row.
+    expect(
+      find.text('today  ·  1.25 USD', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Soon'), findsWidgets);
   });
 
   Future<PantryController> withMilk(WidgetTester tester) async {
+    phone(tester);
     final c = PantryController();
     await c.add(
       PantryItem(id: '1', name: 'Milk', expiry: DateTime.now(), price: 1.25),

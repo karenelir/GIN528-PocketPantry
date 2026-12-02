@@ -5,6 +5,7 @@ import '../models/pantry_item.dart';
 import '../pantry_controller.dart';
 import '../rules.dart';
 import '../theme.dart';
+import '../widgets/product_image.dart';
 import 'form_screen.dart';
 
 /// Shows every field of one item, with Edit and Delete buttons.
@@ -126,14 +127,10 @@ class DetailScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: color, width: 5),
-                          ),
-                          child: Icon(statusIcon(status), color: color),
+                        ProductImage(
+                          category: item.category,
+                          photoPath: item.photoPath,
+                          size: 84,
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -150,7 +147,8 @@ class DetailScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                formatPrice(item.price),
+                                '${item.category.label} · '
+                                '${formatPrice(item.price)}',
                                 style: const TextStyle(
                                   color: muted,
                                   fontSize: 15,
@@ -175,17 +173,20 @@ class DetailScreen extends StatelessWidget {
                         children: [
                           Icon(Icons.event_rounded, color: color, size: 20),
                           const SizedBox(width: 8),
-                          Text(
-                            days < 0
-                                ? 'Expired ${daysText(days)}'
-                                : 'Expires ${daysText(days)}',
-                            style: TextStyle(
-                              color: color,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
+                          Expanded(
+                            child: Text(
+                              days < 0
+                                  ? 'Expired ${daysText(days)}'
+                                  : 'Expires ${daysText(days)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
                             ),
                           ),
-                          const Spacer(),
                           StatusBadge(status),
                         ],
                       ),
@@ -193,12 +194,22 @@ class DetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              // The barcode drawn as an image, so it can be scanned again.
+              if (item.barcode != null) ...[
+                const SectionLabel('Barcode'),
+                SoftCard(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+                  child: Center(child: BarcodeView(item.barcode!, height: 70)),
+                ),
+              ],
               const SectionLabel('Information'),
               SoftCard(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Column(
                   children: [
                     _row(Icons.fastfood_outlined, 'Name', item.name),
+                    _divider(),
+                    _row(item.category.icon, 'Category', item.category.label),
                     _divider(),
                     _row(Icons.event_rounded, 'Expiry date', dateText),
                     _divider(),
@@ -260,16 +271,29 @@ class DetailScreen extends StatelessWidget {
   Widget _divider() =>
       const Divider(height: 1, indent: 56, endIndent: 16, color: line);
 
-  Widget _row(IconData icon, String label, String value) => ListTile(
-    leading: Icon(icon, color: brandGreen),
-    title: Text(label, style: const TextStyle(color: muted)),
-    trailing: Text(
-      value,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 15,
-        color: ink,
-      ),
+  /// One "label ........ value" line. The value shrinks with "…" if long.
+  Widget _row(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    child: Row(
+      children: [
+        Icon(icon, color: brandGreen),
+        const SizedBox(width: 16),
+        Text(label, style: const TextStyle(color: muted)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              color: ink,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

@@ -7,6 +7,11 @@ import '../rules.dart';
 import '../services/barcode_service.dart';
 import '../theme.dart';
 import '../validators.dart';
+import '../models/category.dart';
+import '../services/photo_service.dart';
+import '../widgets/product_image.dart';
+
+import 'package:image_picker/image_picker.dart' show ImageSource;
 
 /// Add / Edit screen (the same screen is reused for both).
 /// When [existing] is null we are adding a new item; otherwise the fields are
@@ -15,8 +20,14 @@ import '../validators.dart';
 class FormScreen extends StatefulWidget {
   final PantryItem? existing;
   final BarcodeService barcodeService;
-  FormScreen({super.key, this.existing, BarcodeService? barcodeService})
-    : barcodeService = barcodeService ?? BarcodeService();
+  final PhotoService photoService;
+  FormScreen({
+    super.key,
+    this.existing,
+    BarcodeService? barcodeService,
+    PhotoService? photoService,
+  }) : barcodeService = barcodeService ?? BarcodeService(),
+       photoService = photoService ?? PhotoService();
 
   @override
   State<FormScreen> createState() => _FormScreenState();
@@ -31,6 +42,8 @@ class _FormScreenState extends State<FormScreen> {
   bool _dirty = false; // true after the user changes something
   bool _lookingUp = false; // true while waiting for Open Food Facts
   String? _lookupMessage; // result text shown under the barcode field
+  FoodCategory _category = FoodCategory.other; // optional
+  String? _photoPath; // optional
   bool _lookupOk = false; // green message when true, red when false
 
   bool get _isAdding => widget.existing == null;
@@ -45,6 +58,10 @@ class _FormScreenState extends State<FormScreen> {
     );
     _barcode = TextEditingController(text: item?.barcode ?? '');
     _expiry = item?.expiry;
+    _category = item?.category ?? FoodCategory.other;
+    _photoPath = item?.photoPath;
+    // Redraw the barcode preview while the user types.
+    _barcode.addListener(() => setState(() {}));
   }
 
   @override
@@ -133,6 +150,8 @@ class _FormScreenState extends State<FormScreen> {
       expiry: _expiry!,
       price: parsePrice(_price.text)!,
       barcode: barcode.isEmpty ? null : barcode,
+      category: _category,
+      photoPath: _photoPath,
     );
     Navigator.pop(context, item);
   }
@@ -189,6 +208,7 @@ class _FormScreenState extends State<FormScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
+              // Required fields first; optional extras at the end.
               const SectionLabel('Barcode (optional)'),
               SoftCard(child: _barcodeSection()),
               const SectionLabel('Product'),
@@ -231,6 +251,8 @@ class _FormScreenState extends State<FormScreen> {
                   ),
                 ),
               ),
+              const SectionLabel('Photo & category (optional)'),
+              SoftCard(child: _photoAndCategory()),
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 12, 4, 0),
                 child: Text('* required', style: TextStyle(color: muted)),
@@ -251,6 +273,141 @@ class _FormScreenState extends State<FormScreen> {
     );
   }
 
+  /// Bottom sheet: take a photo, choose one, or remove the current one.
+  Future<void> _choosePhoto() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            if (_photoPath != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: dangerRed),
+                title: const Text(
+                  'Remove photo',
+                  style: TextStyle(color: dangerRed),
+                ),
+                onTap: () => Navigator.pop(context, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+    if (choice == 'remove') {
+      setState(() {
+        _photoPath = null;
+        _dirty = true;
+      });
+      return;
+    }
+    final path = await widget.photoService.pick(
+      choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+    );
+    if (!mounted) return;
+    if (path == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('No photo was added')));
+      return;
+    }
+    setState(() {
+      _photoPath = path;
+      _dirty = true;
+    });
+  }
+
+  Widget _photoAndCategory() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            InkWell(
+              onTap: _choosePhoto,
+              borderRadius: BorderRadius.circular(26),
+              child: ProductImage(
+                category: _category,
+                photoPath: _photoPath,
+                size: 80,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _category.label,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  OutlinedButton.icon(
+                    onPressed: _choosePhoto,
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                    label: Text(
+                      _photoPath == null ? 'Add photo' : 'Change photo',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      foregroundColor: brandGreen,
+                      side: const BorderSide(color: line),
+                      textStyle: const TextStyle(
+                        fontFamily: appFont,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Categories as tappable chips with icons: recognise, don't type.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in FoodCategory.values)
+              ChoiceChip(
+                avatar: Icon(c.icon, size: 18, color: c.color),
+                label: Text(c.label),
+                selected: _category == c,
+                showCheckmark: false,
+                selectedColor: brandGreenLight,
+                side: BorderSide(color: _category == c ? brandGreen : line),
+                backgroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                onSelected: (_) => setState(() {
+                  _category = c;
+                  _dirty = true;
+                }),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _barcodeSection() {
     final msgColor = _lookupOk ? statusColor(ItemStatus.ok) : dangerRed;
     return Column(
@@ -268,7 +425,6 @@ class _FormScreenState extends State<FormScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Barcode',
                   hintText: 'e.g. 3017624010701',
-                  prefixIcon: Icon(Icons.qr_code_rounded),
                 ),
               ),
             ),
@@ -335,6 +491,13 @@ class _FormScreenState extends State<FormScreen> {
                 ),
               ],
             ),
+          ),
+        // Preview of the barcode image once the number looks valid.
+        if (validateBarcode(_barcode.text) == null &&
+            _barcode.text.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Center(child: BarcodeView(_barcode.text.trim(), height: 60)),
           ),
       ],
     );
